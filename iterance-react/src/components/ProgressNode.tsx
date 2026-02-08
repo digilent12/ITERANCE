@@ -1,14 +1,13 @@
-
 interface ProgressNodeProps {
-  position: string;
   isCompleted: boolean;
   isActive: boolean;
   isSelected: boolean;
-  isLocked: boolean
+  isLocked: boolean;
+  style?: React.CSSProperties;
   onToggle: () => void;
 }
 export default function ProgressNode({
-  position,
+  style,
   isCompleted,
   isActive,
   isSelected,
@@ -18,9 +17,9 @@ export default function ProgressNode({
   return (
     <>
       <button
-  className={`
+        className={`
     /* Base Styles */
-    absolute ${position} top-1/2 -translate-x-1/2 -translate-y-1/2 
+    absolute transition-all duration-700 ease-in-out top-1/2 -translate-x-1/2 -translate-y-1/2 
     h-20 w-20 border-4 rounded-full transition-all duration-300 ease-in-out 
     
     /* State: Completed */
@@ -33,13 +32,15 @@ export default function ProgressNode({
     ${isSelected ? "ring-[10px] ring-green-800" : ""}
     
     /* State: Locked (Future nodes) */
-    ${isLocked ? 
-      "border-black opacity-50 cursor-not-allowed" : 
-      "border-white hover:scale-110 cursor-pointer"
+    ${
+      isLocked
+        ? "border-black opacity-50 cursor-not-allowed"
+        : "border-white hover:scale-110 cursor-pointer"
     }
   `}
-  onClick={isLocked ? undefined : onToggle} // Prevent clicking if locked
-></button>
+        onClick={isLocked ? undefined : onToggle} // Prevent clicking if locked
+        style={style}
+      ></button>
     </>
   );
 }

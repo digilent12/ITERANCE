@@ -5,7 +5,7 @@ import LoginPage from "./pages/login";
 import HomePage from "./pages/home";
 import NavBar from "./components/Navbar";
 import QuestPage from "./pages/quest";
-
+import SignupPage from "./pages/signup";
 
 function App() {
   return (
@@ -15,6 +15,7 @@ function App() {
         <NavBar />
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/" element={<HomePage />} />
           <Route path="/quest" element={<QuestPage />} />
