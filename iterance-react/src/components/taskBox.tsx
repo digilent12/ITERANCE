@@ -1,6 +1,6 @@
 import { useState, TouchEvent, MouseEvents } from "react";
 
-export default function TaskBox({ taskName, isCompleted }) {
+export default function TaskBox({ taskName, isCompleted}) {
   return (
     <div
       className="bg-linear-to-b from-white/10 to-transparent border border-white/10 
