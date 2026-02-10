@@ -1,18 +1,28 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import applelogo from "../images/apple-logo.svg";
 import googlelogo from "../images/google-logo.svg";
 import { FaEyeSlash } from "react-icons/fa";
 import { FaEye } from "react-icons/fa";
+import { authService } from "../services/auth";
+
+
 
 export default function LoginPage() {
   const [passvalue, setPassValue] = useState("");
   const [uservalue, setUserValue] = useState("");
   const [viewType, changeViewType] = useState("password");
   const [isViewable, updateViewable] = useState(false);
+  const navigate = useNavigate();
 
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+
+
+
+
+  
   const handleSignIn = async (e) => {
     e.preventDefault(); // Prevents page reload
 
@@ -25,22 +35,22 @@ export default function LoginPage() {
 
     const isValidEmail = emailPattern.test(uservalue);
 
-    if (isValidEmail) {
-      alert("Real Email");
-    } else {
-      alert("No valid");
-    }
+    
 
     console.log("Validation passed! Ready to talk to Supabase.");
     console.log(uservalue);
 
-    /* Next step will be:
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: uservalue,
-    password: passvalue,
-  })
-  */
-  };
+     
+     const { data, error } = await authService.signIn(uservalue, passvalue);
+     
+     if (error) {
+       alert(error.message);
+     } else {
+        navigate("/quest");
+     }
+
+   };
+  
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUserValue(event.target.value);

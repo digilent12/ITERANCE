@@ -3,14 +3,37 @@ import applelogo from "../images/apple-logo.svg";
 import googlelogo from "../images/google-logo.svg";
 import { FaEyeSlash } from "react-icons/fa";
 import { FaEye } from "react-icons/fa";
+import { authService } from "../services/auth";
+import { useNavigate } from "react-router-dom";
+
 
 export default function SignupPage() {
-  const [passvalue, setPassValue] = useState("");
+  const [password, setPassValue] = useState("");
   const [passconfirmvalue, setPassConfirmValue] = useState("");
-  const [uservalue, setUserValue] = useState("");
+  const [username, setUserValue] = useState("");
   const [emailvalue, setEmailValue] = useState("");
   const [viewType, changeViewType] = useState("password");
   const [isViewable, updateViewable] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+
+
+  const handleSignup = async () => {
+  
+  setLoading(true);
+  
+  const { data, error } = await authService.signUp(emailvalue, password, username);
+  
+  if (error) {
+    alert(error.message);
+  } else {
+            navigate("/login");
+
+  }
+  setLoading(false);
+};
+
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUserValue(event.target.value);
@@ -54,8 +77,8 @@ export default function SignupPage() {
             className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10
              p-2 rounded-xl m-2"
             type="text"
-            id="password-input"
-            value={uservalue} // The input's value is controlled by the state
+            id="username-input"
+            value={username} // The input's value is controlled by the state
             onChange={handleUsernameChange} // The state updates when the user types
             placeholder="Username"
           />
@@ -64,7 +87,7 @@ export default function SignupPage() {
             className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10 
             p-2 rounded-xl m-2 "
             type="text"
-            id="username-input"
+            id="email-input"
             value={emailvalue} // The input's value is controlled by the state
             onChange={handleEmailChange} // The state updates when the user types
             placeholder="Email"
@@ -75,7 +98,7 @@ export default function SignupPage() {
                p-2 rounded-xl m-2 pr-10"
               type={viewType}
               id="password-input"
-              value={passvalue} // The input's value is controlled by the state
+              value={password} // The input's value is controlled by the state
               onChange={handlePasswordChange} // The state updates when the user types
               placeholder="Password"
             />
@@ -99,7 +122,7 @@ export default function SignupPage() {
           <input
             className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10 p-2 rounded-xl m-2"
             type={viewType}
-            id="password-input"
+            id="password-confirm-input"
             value={passconfirmvalue} // The input's value is controlled by the state
             onChange={handlePasswordConfirmChange} // The state updates when the user types
             placeholder="Confirm Password"
@@ -107,7 +130,8 @@ export default function SignupPage() {
         </div>
 
         <div className="grid gap-2 py-3">
-          <button className="rounded transition-all duration-300 ease-in-out hover:scale-105 bg-white py-2 px-6 font-bold text-black active:scale-95">
+          <button className="rounded transition-all duration-300 ease-in-out hover:scale-105 bg-white py-2 px-6 font-bold text-black active:scale-95"
+          onClick={handleSignup}>
             Sign Up
           </button>
         </div>

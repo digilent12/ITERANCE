@@ -1,26 +1,31 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase-client";
 import TaskBox from "../components/taskBox";
 
 interface Task {
-  id: string;
+  id: number;
   title: string;
   is_completed: boolean;
 }
 
-export default function TaskMenu({ dayId, isCurrent, onClose, user_id }) {
+export default function TaskMenu({ dayId, isCurrent, onClose, user_id, id }) {
   const [newTask, setNewTask] = useState({ name: "" }); // Changed title to name
   const [isTaskOpen, setTaskOpen] = useState(false);
   const [tasksList, setTasks] = useState<Task[]>([]); // Initialize as empty array
 
   const pullList = async () => {
     // Select name to match your map logic
-    const { data } = await supabase
+    const { error, data } = await supabase
       .from("tasks")
-      .select("id, title, is_completed")
+      .select("*")
       .eq("day_id", dayId);
+      if (error) {
+          console.error("Error Pulling Tasks:", error.message);
+      } else {
+        setTasks(data || []);
+      }
 
-    setTasks(data || []);
+    
   };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -40,6 +45,21 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id }) {
     }
   };
 
+
+  const deleteTask = async (id: number) => {
+  
+
+    const { error } = await supabase.from("tasks").delete().eq("id", id)
+
+    if (error) {
+      console.error("Error deleting task:", error.message);
+    } else {
+       pullList();
+    }
+    
+  };
+
+ 
   // Runs once on mount
   useEffect(() => {
     pullList();
@@ -58,6 +78,8 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id }) {
               // If your DB has 'title', change task.name to task.title
               taskName={task.title}
               isCompleted={task.is_completed}
+              onDelete={deleteTask}
+              id={task.id}
             />
           ))}
         </div>
@@ -95,3 +117,4 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id }) {
     </div>
   );
 }
+
