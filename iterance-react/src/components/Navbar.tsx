@@ -10,10 +10,10 @@ export default function NavBar() {
           <Link to="./login">
             <button>Login</button>
           </Link>
-          <Link to="./SettingsPage">
+          <Link to="./settings">
             <button>Settings</button>
           </Link>
-          <Link to="./home">
+          <Link to="./">
             <button>Home</button>
           </Link>
           <Link to="./quest">

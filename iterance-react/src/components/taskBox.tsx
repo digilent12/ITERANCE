@@ -1,6 +1,15 @@
 import { useState, TouchEvent, MouseEvents } from "react";
 
-export default function TaskBox({ taskName, isCompleted}) {
+export default function TaskBox({ taskName, isCompleted }) {
+  const [isBeingHeld, updateHeld] = useState(false);
+
+  const mouseisdown = () => {
+    updateHeld(true);
+  };
+
+  const mouseisup = () => {
+    updateHeld(false);
+  };
   return (
     <div
       className="bg-linear-to-b from-white/10 to-transparent border border-white/10 
@@ -13,11 +22,11 @@ export default function TaskBox({ taskName, isCompleted}) {
 
       {/* The Status Indicator */}
       <button
+        onMouseDown={mouseisdown}
+        onMouseUp={mouseisup}
         className={`w-8 h-8 rounded-full border-2 transition-all 
         ${isCompleted ? "bg-red-500 border-red-500" : "border-white/20"}`}
-      >
-        {isCompleted && "✓"}
-      </button>
+      ></button>
     </div>
   );
 }

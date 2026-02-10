@@ -42,7 +42,7 @@ export default function SignupPage() {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/1 backdrop-blur-md ">
       <div className="bg-zinc-800/40 p-10 flex flex-col rounded-2xl border-2 border-white/15 ring-2 ring-white/10 text-white max-w-[400x] h-auto overflow-y-auto">
-        <hero>ITERANCE</hero>
+        <h1>ITERANCE</h1>
 
         <div>
           <h1 className="text-4xl">Sign Up</h1>

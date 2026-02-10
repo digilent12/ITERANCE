@@ -1,6 +1,6 @@
 // App.tsx
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import SettingsPage from "./pages/SettingsPage";
+import SettingsPage from "./pages/settings";
 import LoginPage from "./pages/login";
 import HomePage from "./pages/home";
 import NavBar from "./components/Navbar";

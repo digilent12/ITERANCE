@@ -82,10 +82,6 @@ export default function QuestPage() {
           if (!dot) return null;
 
           const diff = dot.id - viewCenter;
-
-          // The logic:
-          // On Mobile, gap is 100% (only one visible)
-          // On Desktop, gap is 30% (so we see -30%, 0%, +30%)
           const gap = isMobile ? 100 : 30;
           const leftValue = 50 + diff * gap;
 
