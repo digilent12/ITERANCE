@@ -6,6 +6,7 @@ export default function TaskBox({
   onDelete,
   onComplete,
   id,
+  isActive,
 }: TaskBoxProps) {
   const [isBeingHeld, updateHeld] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -44,24 +45,31 @@ export default function TaskBox({
           
             ${isBeingHeld ? "shake-hard" : ""}
           `}
-          onMouseDown={startTimer}
-          onMouseUp={cancelTimer}
-          onMouseLeave={cancelTimer}
-          onTouchStart={startTimer}
-          onTouchEnd={cancelTimer}
+          {...(isActive
+            ? {
+                onMouseDown: startTimer,
+                onMouseUp: cancelTimer,
+                onMouseLeave: cancelTimer,
+                onTouchStart: startTimer,
+                onTouchEnd: cancelTimer,
+              }
+            : {})}
         >
           <span className="text-white font-medium tracking-wide">
             {taskName || "Push the Boulder"}
           </span>
         </button>
       </div>
-
-      <button
-        className="w-8 h-8 rounded-full border-2 border-white/20 text-white/50 transition-all hover:text-red-500 hover:border-red-500 absolute right-6 top-1/2 -translate-y-1/2 z-20"
-        onClick={() => onDelete(id)}
-      >
-        ✕
-      </button>
+      {isActive ? (
+        <button
+          className="w-8 h-8 rounded-full border-2 border-white/20 text-white/50 transition-all hover:text-red-500 hover:border-red-500 absolute right-6 top-1/2 -translate-y-1/2 z-20"
+          onClick={() => onDelete(id)}
+        >
+          ✕
+        </button>
+      ) : (
+        ""
+      )}
     </div>
   );
 }

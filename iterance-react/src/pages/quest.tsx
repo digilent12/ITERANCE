@@ -3,10 +3,12 @@ import ProgressNode from "../components/ProgressNode";
 import TaskMenu from "../components/TaskMenu";
 import { useAuth } from "../services/authContext";
 import { supabase } from "../supabase-client";
+import { useSwipeable } from "react-swipeable";
 
 export default function QuestPage() {
   const [isMobile, setIsMobile] = useState(false);
   const { session, profile, loading } = useAuth();
+  const [swipeDirection, setSwipeDirection] = useState("None");
 
   // Add a quick check on mount
   useEffect(() => {
@@ -91,6 +93,12 @@ export default function QuestPage() {
     if (error) console.error("Update failed:", error.message);
   };
 
+  const handlers = useSwipeable({
+    onSwipedLeft: () => setViewCenter((prev) => prev + 1),
+    onSwipedRight: () => setViewCenter((prev) => prev - 1),
+    preventScrollOnSwipe: true, // Optional: lock scrolling when swiping
+  });
+
   useEffect(() => {
     if (profile?.currentDay) {
       setCurrentStep(profile.currentDay);
@@ -106,7 +114,10 @@ export default function QuestPage() {
       </div>
     );
   return (
-    <main className="w-full min-h-screen flex flex-col items-center justify-center bg-slate-900 relative">
+    <main
+      {...handlers}
+      className="w-full min-h-screen flex flex-col items-center justify-center bg-slate-900 relative "
+    >
       <div className="absolute inset-0 bg-black/50"></div>
 
       <div className="relative h-64 w-full rotate-[-15deg] overflow-hidden">
@@ -144,7 +155,7 @@ export default function QuestPage() {
         })}
       </div>
 
-      <div className="z-50 flex gap-4 mt-12">
+      <div className="hidden md:flex z-50 flex gap-4 mt-12">
         <button
           className="px-6 py-2 bg-white text-black rounded-full font-bold"
           onClick={handlePrevDay}

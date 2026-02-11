@@ -110,6 +110,7 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id, id }) {
               onDelete={deleteTask}
               onComplete={handleToggleComplete}
               id={task.id}
+              isActive={isCurrent}
             />
           ))}
         </div>
