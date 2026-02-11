@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 import ProgressNode from "../components/ProgressNode";
 import TaskMenu from "../components/TaskMenu";
+import { useAuth } from "../services/authContext";
+import { supabase } from "../supabase-client";
 
 export default function QuestPage() {
   const [isMobile, setIsMobile] = useState(false);
+  const { session, profile, loading } = useAuth();
 
   // Add a quick check on mount
   useEffect(() => {
@@ -13,10 +16,11 @@ export default function QuestPage() {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const [currentStep, setCurrentStep] = useState(1);
-  const [viewCenter, setViewCenter] = useState(1);
+  // Change these:
+  const [currentStep, setCurrentStep] = useState(profile?.currentDay || 1);
+  const [viewCenter, setViewCenter] = useState(profile?.currentDay || 1);
   const [selectedStep, setSelectedStep] = useState(0);
-  const [totalDays, setTotalDays] = useState(2);
+  const [totalDays, setTotalDays] = useState((profile?.currentDay || 1) + 1);
 
   // 1. Logic to decide which 3 nodes to show
   const visibleIds = [viewCenter - 1, viewCenter, viewCenter + 1];
@@ -40,13 +44,21 @@ export default function QuestPage() {
     }
   };
 
-  const handleCompleteDay = () => {
-    if (currentStep === availableDay) {
-      // If they finished the newest day, unlock a brand new one
-      setTotalDays((prev) => prev + 1);
-    }
-    setCurrentStep((prev) => prev + 1);
-    setViewCenter((prev) => prev + 1);
+  const handleCompleteDay = async () => {
+    const nextDay = currentStep + 1;
+
+    // Update local state
+    setCurrentStep(nextDay);
+    setViewCenter(nextDay);
+    setTotalDays(nextDay + 1);
+
+    // Update Database
+    const { error } = await supabase
+      .from("profiles")
+      .update({ currentDay: nextDay }) // Save the progress
+      .eq("id", profile?.id);
+
+    if (error) console.error("Update failed:", error.message);
   };
 
   const handlePrevDay = () => {
@@ -55,7 +67,7 @@ export default function QuestPage() {
     }
   };
 
-  const handleResetDay = () => {
+  const handleResetDay = async () => {
     setTotalDays(2);
     setCurrentStep(1);
     setSelectedStep(0);
@@ -70,7 +82,29 @@ export default function QuestPage() {
         return prev - 1;
       });
     }, 300); // Adjust this speed to match your transition duration
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ currentDay: 1 }) // Save the progress
+      .eq("id", profile?.id);
+
+    if (error) console.error("Update failed:", error.message);
   };
+
+  useEffect(() => {
+    if (profile?.currentDay) {
+      setCurrentStep(profile.currentDay);
+      setViewCenter(profile.currentDay);
+      setTotalDays(profile.currentDay + 1);
+    }
+  }, [profile]);
+
+  if (loading)
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+        Loading Quest...
+      </div>
+    );
   return (
     <main className="w-full min-h-screen flex flex-col items-center justify-center bg-slate-900 relative">
       <div className="absolute inset-0 bg-black/50"></div>

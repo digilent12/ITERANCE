@@ -5,7 +5,7 @@ export const authService = {
     return await supabase.auth.signUp({
       email,
       password: pass,
-      options: { data: { display_name: name } }
+      options: { data: { display_name: name } },
     });
   },
 
@@ -18,5 +18,5 @@ export const authService = {
 
   async signOut() {
     return await supabase.auth.signOut();
-  }
+  },
 };

@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase-client";
 import TaskBox from "../components/taskBox";
+import { useAuth } from "../services/authContext";
 
 interface Task {
   id: number;
   title: string;
+  description: string;
   is_completed: boolean;
 }
 
@@ -12,29 +14,34 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id, id }) {
   const [newTask, setNewTask] = useState({ name: "" }); // Changed title to name
   const [isTaskOpen, setTaskOpen] = useState(false);
   const [tasksList, setTasks] = useState<Task[]>([]); // Initialize as empty array
+  const { session, profile, loading } = useAuth();
 
   const pullList = async () => {
     // Select name to match your map logic
     const { error, data } = await supabase
       .from("tasks")
       .select("*")
-      .eq("day_id", dayId);
-      if (error) {
-          console.error("Error Pulling Tasks:", error.message);
-      } else {
-        setTasks(data || []);
-      }
-
-    
+      .eq("day_id", dayId)
+      .eq("user_id", profile.id);
+    if (error) {
+      console.error("Error Pulling Tasks:", error.message);
+    } else {
+      setTasks(data || []);
+    }
   };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newTask.name.trim()) return;
 
-    const { error } = await supabase
-      .from("tasks")
-      .insert([{ title: newTask.name, day_id: dayId, is_completed: false }]); // Mapping to DB columns
+    const { error } = await supabase.from("tasks").insert([
+      {
+        title: newTask.name,
+        day_id: dayId,
+        is_completed: false,
+        user_id: profile.id,
+      },
+    ]); // Mapping to DB columns
 
     if (error) {
       console.error("Error adding task:", error.message);
@@ -45,21 +52,43 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id, id }) {
     }
   };
 
-
   const deleteTask = async (id: number) => {
-  
-
-    const { error } = await supabase.from("tasks").delete().eq("id", id)
+    const { error } = await supabase.from("tasks").delete().eq("id", id);
 
     if (error) {
       console.error("Error deleting task:", error.message);
     } else {
-       pullList();
+      pullList();
     }
-    
   };
 
- 
+  const handleToggleComplete = async (taskId: number) => {
+    // Find the current task to get its status
+    const taskToUpdate = tasksList.find((t) => t.id === taskId);
+    if (!taskToUpdate) return;
+
+    const newStatus = !taskToUpdate.is_completed;
+
+    // 1. Update local state immediately (Optimistic UI)
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId ? { ...t, is_completed: newStatus } : t,
+      ),
+    );
+
+    // 2. Update Supabase
+    const { error } = await supabase
+      .from("tasks")
+      .update({ is_completed: newStatus })
+      .eq("id", taskId); // Use taskId here, not id!
+
+    if (error) {
+      console.error("Could not update task", error);
+      // Optional: Roll back UI if DB fails
+      pullList();
+    }
+  };
+
   // Runs once on mount
   useEffect(() => {
     pullList();
@@ -79,6 +108,7 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id, id }) {
               taskName={task.title}
               isCompleted={task.is_completed}
               onDelete={deleteTask}
+              onComplete={handleToggleComplete}
               id={task.id}
             />
           ))}
@@ -117,4 +147,3 @@ export default function TaskMenu({ dayId, isCurrent, onClose, user_id, id }) {
     </div>
   );
 }
-
