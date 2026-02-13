@@ -1,13 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import applelogo from "../images/apple-logo.svg";
 import googlelogo from "../images/google-logo.svg";
-import { FaEyeSlash } from "react-icons/fa";
-import { FaEye } from "react-icons/fa";
+import { FaEyeSlash, FaEye } from "react-icons/fa";
 import { authService } from "../services/auth";
-
-
 
 export default function LoginPage() {
   const [passvalue, setPassValue] = useState("");
@@ -16,139 +12,132 @@ export default function LoginPage() {
   const [isViewable, updateViewable] = useState(false);
   const navigate = useNavigate();
 
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-
-
-
-
-  
   const handleSignIn = async (e) => {
-    e.preventDefault(); // Prevents page reload
-
-    // 1. Validation check
+    e.preventDefault();
     if (!uservalue.trim() || !passvalue.trim()) {
-      alert("You gotta enter an email and password first!");
-
       return;
     }
-
-    const isValidEmail = emailPattern.test(uservalue);
-
-    
-
-    console.log("Validation passed! Ready to talk to Supabase.");
-    console.log(uservalue);
-
-     
-     const { data, error } = await authService.signIn(uservalue, passvalue);
-     
-     if (error) {
-       alert(error.message);
-     } else {
-        navigate("/quest");
-     }
-
-   };
-  
-
-  const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setUserValue(event.target.value);
-  };
-  const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setPassValue(event.target.value);
+    const { error } = await authService.signIn(uservalue, passvalue);
+    if (error) alert(error.message);
+    else navigate("/quest");
   };
 
   const toggleViewable = () => {
-    if (isViewable === true) {
-      changeViewType("password");
-      updateViewable(false);
-    } else if (isViewable === false) {
-      changeViewType("text");
-      updateViewable(true);
-    }
+    updateViewable(!isViewable);
+    changeViewType(isViewable ? "password" : "text");
   };
 
+  const inputStyle = `
+    w-full bg-transparent border-b border-white/10 py-3 px-1 
+    text-white placeholder:text-white/20 outline-none 
+    focus:border-white/40 transition-all duration-500 font-light
+  `;
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/1 backdrop-blur-md ">
-      <div className="bg-zinc-800/40 p-10 flex flex-col rounded-2xl border-2 border-white/15 ring-2 ring-white/10 text-white max-w-[400x] h-auto overflow-y-auto px-6 mx-4">
-        <div>
-          <h1 className="text-4xl">Sign in with email</h1>
-          <p>Track your daily motivational goals</p>
-        </div>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black">
+      {/* Background Texture Overlay (matches homepage) */}
+      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
 
-        <div className="flex flex-col col-1 row-1 text-white z-10 m-1">
-          <div className="relative w-fit mx-auto">
-            <input
-              className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10
-                        p-2 rounded-xl m-2 pr-10 max-width"
-              type="text"
-              id="username-input"
-              value={uservalue} // The input's value is controlled by the state
-              onChange={handleUsernameChange} // The state updates when the user types
-              placeholder="Email"
-            />
-          </div>
-
-          <div className="relative w-fit mx-auto">
-            <input
-              className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10
-                        p-2 rounded-xl m-2 pr-10 max-width"
-              type={viewType}
-              id="password-input"
-              value={passvalue} // The input's value is controlled by the state
-              onChange={handlePasswordChange} // The state updates when the user types
-              placeholder="Password"
-            />
-            {isViewable ? (
-              <button
-                onClick={toggleViewable}
-                className="transition-all duration-300 ease-in-out hover:scale-110 active:scale-95 absolute right-5 top-1/2 -translate-y-1/2"
-              >
-                <FaEye />
-              </button>
-            ) : (
-              <button
-                onClick={toggleViewable}
-                className="transition-all duration-300 ease-in-out hover:scale-110 active:scale-95 absolute right-5 top-1/2 -translate-y-1/2 "
-              >
-                <FaEyeSlash />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-2">
-          <button className="text-xs rounded transition-all duration-300 ease-in-out hover:scale-105 w-max justify-self-end ">
-            Forgot password?
-          </button>
-          <button
-            onClick={handleSignIn}
-            className="rounded transition-all duration-300 ease-in-out hover:scale-110 bg-white py-2 px-6 font-bold text-black active:scale-95"
-          >
-            Sign In
-          </button>
-
-          <p className="text-center">
-            Don't have an account?{" "}
-            <Link to="/signup">
-              <button className=" rounded transition-all duration-300 ease-in-out hover:scale-110 w-max text-red-300">
-                Sign Up
-              </button>
-            </Link>
+      {/* Central Card */}
+      <div className="relative w-full max-w-md px-10 py-16 flex flex-col gap-12">
+        {/* Header */}
+        <div className="text-center space-y-4">
+          <h1 className="font-cinzel text-3xl tracking-[0.3em] text-white">
+            WELCOME BACK
+          </h1>
+          <p className="text-[10px] uppercase tracking-[0.4em] text-white/30 font-light">
+            Return to the struggle
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 py-2">
-          <button className="gap-3 flex items-center justify-center rounded transition-all duration-300 ease-in-out hover:scale-110 bg-white py-2 px-6 font-bold w-full text-black active:scale-95">
-            <img src={googlelogo} alt="Google Logo" style={{ width: 20 }} />
-            Google
+        {/* Form */}
+        <form onSubmit={handleSignIn} className="flex flex-col gap-8">
+          <div className="relative group">
+            <input
+              className={inputStyle}
+              type="email"
+              value={uservalue}
+              onChange={(e) => setUserValue(e.target.value)}
+              placeholder="EMAIL ADDRESS"
+            />
+          </div>
+
+          <div className="relative group">
+            <input
+              className={inputStyle}
+              type={viewType}
+              value={passvalue}
+              onChange={(e) => setPassValue(e.target.value)}
+              placeholder="PASSWORD"
+            />
+            <button
+              type="button"
+              onClick={toggleViewable}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-white/20 hover:text-white transition-colors"
+            >
+              {isViewable ? <FaEye size={14} /> : <FaEyeSlash size={14} />}
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-4 mt-4">
+            <button
+              type="submit"
+              className="w-full bg-white text-black py-4 text-[10px] font-bold uppercase tracking-[0.4em] hover:bg-zinc-200 transition-colors active:scale-[0.98] duration-200"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className="text-[9px] uppercase tracking-[0.2em] text-white/20 hover:text-white/50 text-right"
+            >
+              Forgot your password?
+            </button>
+          </div>
+        </form>
+
+        {/* Divider */}
+        <div className="flex items-center gap-4">
+          <div className="h-[1px] flex-1 bg-white/5" />
+          <span className="text-[8px] text-white/20 tracking-widest uppercase">
+            OR CONTINUE WITH
+          </span>
+          <div className="h-[1px] flex-1 bg-white/5" />
+        </div>
+
+        {/* Social Buttons */}
+        <div className="flex flex-col gap-3">
+          <button className="flex items-center justify-center gap-3 border border-white/5 py-3 hover:bg-white/5 transition-all group">
+            <img
+              src={googlelogo}
+              alt="Google"
+              className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
+            />
+            <span className="text-[9px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white">
+              Google
+            </span>
           </button>
-          <button className="gap-3 flex items-center justify-center rounded transition-all duration-300 ease-in-out hover:scale-110 bg-white py-2 px-6 font-bold w-full text-black active:scale-95">
-            <img src={applelogo} alt="Apple Logo" style={{ width: 20 }} />
-            Apple
+          <button className="flex items-center justify-center gap-3 border border-white/5 py-3 hover:bg-white/5 transition-all group">
+            <img
+              src={applelogo}
+              alt="Apple"
+              className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
+            />
+            <span className="text-[9px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white">
+              Apple
+            </span>
           </button>
         </div>
+
+        {/* Footer Link */}
+        <p className="text-center text-[10px] tracking-widest text-white/20 uppercase mt-4">
+          New here?{" "}
+          <Link
+            to="/signup"
+            className="text-red-400/60 hover:text-red-400 transition-colors ml-2"
+          >
+            Create Account
+          </Link>
+        </p>
       </div>
     </div>
   );

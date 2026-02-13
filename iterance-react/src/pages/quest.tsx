@@ -4,11 +4,25 @@ import TaskMenu from "../components/TaskMenu";
 import { useAuth } from "../services/authContext";
 import { supabase } from "../supabase-client";
 import { useSwipeable } from "react-swipeable";
-
+import { swirlBG } from "../images/swirlBG.jpg";
 export default function QuestPage() {
   const [isMobile, setIsMobile] = useState(false);
   const { session, profile, loading } = useAuth();
   const [swipeDirection, setSwipeDirection] = useState("None");
+  const [debugActive, setDebugState] = useState(false);
+
+  //////////////////////
+  //DEBUG INFORMATION///
+  /////////////////////
+  const setDebug = () => {
+    if (debugActive) {
+      setDebugState(false);
+    } else {
+      setDebugState(true);
+    }
+  };
+  ////////////////////////
+  ///////////////////////
 
   // Add a quick check on mount
   useEffect(() => {
@@ -94,8 +108,16 @@ export default function QuestPage() {
   };
 
   const handlers = useSwipeable({
-    onSwipedLeft: () => setViewCenter((prev) => prev + 1),
-    onSwipedRight: () => setViewCenter((prev) => prev - 1),
+    onSwipedLeft: () => {
+      if (viewCenter < availableDay) {
+        setViewCenter((prev) => prev + 1);
+      }
+    },
+    onSwipedRight: () => {
+      if (viewCenter > 1) {
+        setViewCenter((prev) => prev - 1); // Moves the "camera" back
+      }
+    },
     preventScrollOnSwipe: true, // Optional: lock scrolling when swiping
   });
 
@@ -109,25 +131,26 @@ export default function QuestPage() {
 
   if (loading)
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+      <div className="min-h-screen bg-black flex items-center justify-center text-white">
         Loading Quest...
       </div>
     );
   return (
     <main
       {...handlers}
-      className="w-full min-h-screen flex flex-col items-center justify-center bg-slate-900 relative "
+      className="w-full min-h-screen flex flex-col overflow-hidden items-center justify-center bg-black relative "
     >
-      <div className="absolute inset-0 bg-black/50"></div>
+      <img src="../images/swirlBG."></img>
+      <div className="absolute inset-0 "></div>
 
-      <div className="relative h-64 w-full rotate-[-15deg] overflow-hidden">
-        <div className="absolute top-1/2 w-full h-1 bg-white"></div>
+      <div className="relative h-64 w-full rotate-[-15deg] ">
+        <div className="absolute top-1/2 w-full h-[2px] bg-white/20"></div>
 
         {visibleNodes.map((dot) => {
           if (!dot) return null;
 
           const diff = dot.id - viewCenter;
-          const gap = isMobile ? 100 : 30;
+          const gap = isMobile ? 60 : 30;
           const leftValue = 50 + diff * gap;
 
           return (
@@ -155,47 +178,51 @@ export default function QuestPage() {
         })}
       </div>
 
-      <div className="hidden md:flex z-50 flex gap-4 mt-12">
+      <div className="flex gap-4 p-2 bg-white/5 backdrop-blur-xl border border-white/10 rounded-full">
         <button
-          className="px-6 py-2 bg-white text-black rounded-full font-bold"
+          className="px-6 py-2 text-white/50 font-bold"
           onClick={handlePrevDay}
           disabled={currentStep === 1}
         >
-          Previous Day
+          Prev
         </button>
-
+        <div className="w-px h-6 bg-white/10 self-center" />
         <button
-          className="px-6 py-2 bg-white text-black rounded-full font-bold"
-          onClick={handleCompleteDay}
-          disabled={currentStep === totalDays}
-        >
-          Complete Day
-        </button>
-
-        <button
-          className="px-6 py-2 bg-white text-black rounded-full font-bold"
+          className="px-6 py-2  text-white/50 font-bold"
           onClick={handleNextDay}
           disabled={currentStep === totalDays}
         >
-          Next Day
-        </button>
-
-        <button
-          className="px-6 py-2 bg-white text-black rounded-full font-bold"
-          onClick={handleResetDay}
-        >
-          DebugReset
+          Next
         </button>
       </div>
+      <button
+        onClick={setDebug}
+        className=" text-white/30 rounded-full 
+       transition-all py-1/2 px-2 duration-300 ease-in-out hover:text-orange-500/50 active:scale-95 z-20 absolute bottom-10"
+      >
+        | System Log Debug |
+      </button>
+      {debugActive ? (
+        <div className="z-50 text-white mt-8 text-center">
+          <p>Current Step: Day {currentStep}</p>
+          <p>Total Days {totalDays}</p>
 
-      <div className="z-50 text-white mt-8 text-center">
-        <p>Current Step: Day {currentStep}</p>
-        <p>Viewing: Day {viewCenter}</p>
-        <p>Total Days {totalDays}</p>
-        <p>Available Days {availableDay}</p>
-        <p>Selected Step {selectedStep}</p>
-      </div>
-      {selectedStep && (
+          <button
+            className=""
+            onClick={handleCompleteDay}
+            disabled={currentStep === totalDays}
+          >
+            Complete Day
+          </button>
+
+          <button className="" onClick={handleResetDay}>
+            DebugReset
+          </button>
+        </div>
+      ) : (
+        ""
+      )}
+      {selectedStep > 0 && (
         <TaskMenu
           dayId={selectedStep}
           isCurrent={selectedStep === currentStep}

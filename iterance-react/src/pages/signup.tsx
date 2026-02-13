@@ -6,7 +6,6 @@ import { FaEye } from "react-icons/fa";
 import { authService } from "../services/auth";
 import { useNavigate } from "react-router-dom";
 
-
 export default function SignupPage() {
   const [password, setPassValue] = useState("");
   const [passconfirmvalue, setPassConfirmValue] = useState("");
@@ -17,23 +16,22 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-
-
   const handleSignup = async () => {
-  
-  setLoading(true);
-  
-  const { data, error } = await authService.signUp(emailvalue, password, username);
-  
-  if (error) {
-    alert(error.message);
-  } else {
-            navigate("/login");
+    setLoading(true);
 
-  }
-  setLoading(false);
-};
+    const { data, error } = await authService.signUp(
+      emailvalue,
+      password,
+      username,
+    );
 
+    if (error) {
+      alert(error.message);
+    } else {
+      navigate("/login");
+    }
+    setLoading(false);
+  };
 
   const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUserValue(event.target.value);
@@ -62,89 +60,111 @@ export default function SignupPage() {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/1 backdrop-blur-md ">
-      <div className="bg-zinc-800/40 p-10 flex flex-col rounded-2xl border-2 border-white/15 ring-2 ring-white/10 text-white max-w-[400x] h-auto overflow-y-auto">
-        <h1>ITERANCE</h1>
+  const inputClasses =
+    "w-full bg-transparent border-b border-white/10 p-3 text-[10px] uppercase tracking-[0.3em] text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/20";
 
-        <div>
-          <h1 className="text-4xl">Sign Up</h1>
-          <p>_</p>
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black">
+      {/* 1. THE TEXTURE (Matches your home page) */}
+      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
+
+      {/* 2. THE CONTAINER */}
+      <div className="relative w-full max-w-sm px-8 flex flex-col gap-8">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <h1 className="font-cinzel text-2xl tracking-[0.4em] text-white">
+            SIGN UP
+          </h1>
+          <p className="text-[8px] tracking-[0.5em] text-white/30 uppercase font-light italic">
+            Iteration starts here
+          </p>
         </div>
 
-        <div className="flex flex-col col-1 row-1 text-white z-10 m-1">
+        {/* 3. THE FORM STACK */}
+        <div className="flex flex-col gap-4">
           <input
-            className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10
-             p-2 rounded-xl m-2"
+            className={inputClasses}
             type="text"
-            id="username-input"
-            value={username} // The input's value is controlled by the state
-            onChange={handleUsernameChange} // The state updates when the user types
+            value={username}
+            onChange={(e) => setUserValue(e.target.value)} // Inline update
             placeholder="Username"
           />
 
           <input
-            className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10 
-            p-2 rounded-xl m-2 "
-            type="text"
-            id="email-input"
-            value={emailvalue} // The input's value is controlled by the state
-            onChange={handleEmailChange} // The state updates when the user types
+            className={inputClasses}
+            type="email"
+            value={emailvalue}
+            onChange={(e) => setEmailValue(e.target.value)} // Inline update
             placeholder="Email"
           />
+
           <div className="relative">
             <input
-              className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10
-               p-2 rounded-xl m-2 pr-10"
+              className={inputClasses}
               type={viewType}
-              id="password-input"
-              value={password} // The input's value is controlled by the state
-              onChange={handlePasswordChange} // The state updates when the user types
+              value={password}
+              onChange={(e) => setPassValue(e.target.value)}
               placeholder="Password"
             />
-            {isViewable ? (
-              <button
-                onClick={toggleViewable}
-                className="transition-all duration-300 ease-in-out hover:scale-110 active:scale-95 absolute right-5 top-1/2 -translate-y-1/2"
-              >
-                <FaEye />
-              </button>
-            ) : (
-              <button
-                onClick={toggleViewable}
-                className="transition-all duration-300 ease-in-out hover:scale-110 active:scale-95 absolute right-5 top-1/2 -translate-y-1/2 "
-              >
-                <FaEyeSlash />
-              </button>
-            )}
+            <button
+              onClick={toggleViewable}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-white/20 hover:text-white transition-colors"
+            >
+              {isViewable ? <FaEye size={14} /> : <FaEyeSlash size={14} />}
+            </button>
           </div>
 
           <input
-            className="bg-linear-to-b from-white/5 to-black/10 border-2 border-white/10 p-2 rounded-xl m-2"
+            className={inputClasses}
             type={viewType}
-            id="password-confirm-input"
-            value={passconfirmvalue} // The input's value is controlled by the state
-            onChange={handlePasswordConfirmChange} // The state updates when the user types
+            value={passconfirmvalue}
+            onChange={(e) => setPassConfirmValue(e.target.value)}
             placeholder="Confirm Password"
           />
         </div>
 
-        <div className="grid gap-2 py-3">
-          <button className="rounded transition-all duration-300 ease-in-out hover:scale-105 bg-white py-2 px-6 font-bold text-black active:scale-95"
-          onClick={handleSignup}>
-            Sign Up
+        {/* 4. ACTIONS */}
+        <div className="flex flex-col gap-6">
+          <button
+            className="w-full bg-white py-4 text-[10px] font-bold uppercase tracking-[0.4em] text-black hover:bg-zinc-200 transition-all active:scale-95 disabled:opacity-50"
+            onClick={handleSignup}
+            disabled={loading}
+          >
+            {loading ? "Registering..." : "Create Account"}
           </button>
-        </div>
 
-        <div className="flex flex-col gap-3 py-2">
-          <button className="gap-3 flex items-center justify-center rounded transition-all duration-300 ease-in-out hover:scale-105 bg-white py-2 px-6 font-bold w-full text-black active:scale-95">
-            <img src={googlelogo} alt="Google Logo" style={{ width: 20 }} />
-            Google
-          </button>
-          <button className="gap-3 flex items-center justify-center rounded transition-all duration-300 ease-in-out hover:scale-105 bg-white py-2 px-6 font-bold w-full text-black active:scale-95">
-            <img src={applelogo} alt="Apple Logo" style={{ width: 20 }} />
-            Apple
-          </button>
+          <div className="flex items-center gap-4">
+            <div className="h-[1px] flex-1 bg-white/5" />
+            <span className="text-[8px] text-white/20 tracking-widest uppercase italic">
+              Or Connect
+            </span>
+            <div className="h-[1px] flex-1 bg-white/5" />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3">
+              <button className="flex items-center justify-center gap-3 border border-white/5 py-3 hover:bg-white/5 transition-all group">
+                <img
+                  src={googlelogo}
+                  alt="Google"
+                  className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
+                />
+                <span className="text-[9px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white">
+                  Google
+                </span>
+              </button>
+              <button className="flex items-center justify-center gap-3 border border-white/5 py-3 hover:bg-white/5 transition-all group">
+                <img
+                  src={applelogo}
+                  alt="Apple"
+                  className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
+                />
+                <span className="text-[9px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white">
+                  Apple
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

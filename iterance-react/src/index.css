@@ -24,9 +24,19 @@
 html, body {
   margin: 0;
   padding: 0;
-  overflow: hidden; /* This hides the scrollbar globally */
-  height: 100%;
+  
+
   background-color: #000; /* Keeps the screen black while video loads */
+}
+/* Hide scrollbar for Chrome, Safari and Opera */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
 }
 
 
@@ -54,4 +64,30 @@ html, body {
 .shake-hard {
   animation: manual-shake 0.82s cubic-bezier(.36,.07,.19,.97) infinite !important;
    /* Essential for transforms to work on some elements */
+}
+
+
+
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+@keyframes ink-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Atmospheric Texture Layer */
+.ink-texture {
+  background-size: 200% 200%;
+  animation: ink-flow 120s ease infinite;
+  /* Adjust brightness/contrast to match your specific image file */
+  filter: grayscale(100%) brightness(15%) contrast(120%);
+  mix-blend-mode: screen;
 }

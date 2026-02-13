@@ -1,150 +1,144 @@
 import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "../supabase-client";
-import TaskBox from "../components/taskBox";
+import TaskBox from "./taskBox";
 import { useAuth } from "../services/authContext";
+import { CgAddR } from "react-icons/cg";
 
 interface Task {
   id: number;
   title: string;
-  description: string;
   is_completed: boolean;
 }
 
-export default function TaskMenu({ dayId, isCurrent, onClose, user_id, id }) {
-  const [newTask, setNewTask] = useState({ name: "" }); // Changed title to name
+export default function TaskMenu({ dayId, isCurrent, onClose }) {
+  const [newTask, setNewTask] = useState("");
   const [isTaskOpen, setTaskOpen] = useState(false);
-  const [tasksList, setTasks] = useState<Task[]>([]); // Initialize as empty array
-  const { session, profile, loading } = useAuth();
+  const [tasksList, setTasks] = useState<Task[]>([]);
+  const { profile } = useAuth();
 
-  const pullList = async () => {
-    // Select name to match your map logic
+  const pullList = useCallback(async () => {
     const { error, data } = await supabase
       .from("tasks")
       .select("*")
       .eq("day_id", dayId)
-      .eq("user_id", profile.id);
-    if (error) {
-      console.error("Error Pulling Tasks:", error.message);
-    } else {
-      setTasks(data || []);
-    }
-  };
+      .eq("user_id", profile?.id);
 
-  const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    if (!error) setTasks(data || []);
+  }, [dayId, profile?.id]);
+
+  useEffect(() => {
+    pullList();
+  }, [pullList]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTask.name.trim()) return;
+    if (!newTask.trim()) return;
 
     const { error } = await supabase.from("tasks").insert([
       {
-        title: newTask.name,
+        title: newTask,
         day_id: dayId,
         is_completed: false,
         user_id: profile.id,
       },
-    ]); // Mapping to DB columns
+    ]);
 
-    if (error) {
-      console.error("Error adding task:", error.message);
-    } else {
-      setNewTask({ name: "" }); // This works because of value={newTask.name}
+    if (!error) {
+      setNewTask("");
       setTaskOpen(false);
-      pullList(); // <--- Refresh list so user sees the new task
-    }
-  };
-
-  const deleteTask = async (id: number) => {
-    const { error } = await supabase.from("tasks").delete().eq("id", id);
-
-    if (error) {
-      console.error("Error deleting task:", error.message);
-    } else {
       pullList();
     }
   };
 
+  const deleteTask = async (taskId: number) => {
+    // Optimistic Update
+    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+
+    const { error } = await supabase.from("tasks").delete().eq("id", taskId);
+    if (error) pullList(); // Rollback on error
+  };
+
   const handleToggleComplete = async (taskId: number) => {
-    // Find the current task to get its status
-    const taskToUpdate = tasksList.find((t) => t.id === taskId);
-    if (!taskToUpdate) return;
+    const task = tasksList.find((t) => t.id === taskId);
+    if (!task) return;
 
-    const newStatus = !taskToUpdate.is_completed;
+    const newStatus = !task.is_completed;
 
-    // 1. Update local state immediately (Optimistic UI)
+    // Optimistic UI update
     setTasks((prev) =>
       prev.map((t) =>
         t.id === taskId ? { ...t, is_completed: newStatus } : t,
       ),
     );
 
-    // 2. Update Supabase
     const { error } = await supabase
       .from("tasks")
       .update({ is_completed: newStatus })
-      .eq("id", taskId); // Use taskId here, not id!
+      .eq("id", taskId);
 
-    if (error) {
-      console.error("Could not update task", error);
-      // Optional: Roll back UI if DB fails
-      pullList();
-    }
+    if (error) pullList();
   };
 
-  // Runs once on mount
-  useEffect(() => {
-    pullList();
-  }, [dayId]);
-
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/10 backdrop-blur-md">
-      <div className="bg-black/80 p-10 flex flex-col rounded-2xl border-2 border-white/15 ring-2 ring-white/10 text-white max-w-[400px] w-full h-auto overflow-y-auto px-6 mx-4">
-        <h2 className="opacity-50 text-sm">Content for Day {dayId}</h2>
-        <h1 className="text-xl font-bold mb-4">TASKS</h1>
-
-        <div className="flex flex-col gap-2 mb-4">
-          {tasksList.map((task: Task) => (
-            <TaskBox
-              key={task.id}
-              // If your DB has 'title', change task.name to task.title
-              taskName={task.title}
-              isCompleted={task.is_completed}
-              onDelete={deleteTask}
-              onComplete={handleToggleComplete}
-              id={task.id}
-              isActive={isCurrent}
-            />
-          ))}
+    <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-md p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="bg-black/50 flex flex-col items-center rounded-3xl border border-white/10 shadow-2xl text-white max-w-[400px] w-full max-h-[80vh] p-8"
+      >
+        <div className="text-center mb-6">
+          <h2 className="text-white/30 text-xs uppercase tracking-widest">
+            Day {dayId}
+          </h2>
+          <h1 className="text-3xl font-bold tracking-tight">GOALS</h1>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="w-full flex flex-col gap-3 overflow-y-auto overflow-x-hidden px-1 custom-scrollbar mb-6">
+          <AnimatePresence mode="popLayout">
+            {tasksList.map((task) => (
+              <TaskBox
+                key={task.id}
+                id={task.id}
+                taskName={task.title}
+                isCompleted={task.is_completed}
+                onDelete={deleteTask}
+                onComplete={handleToggleComplete}
+                isActive={isCurrent}
+              />
+            ))}
+          </AnimatePresence>
+        </div>
+
+        <div className="w-full flex flex-col gap-3 border-t border-white/5 pt-6">
           {isCurrent &&
             (isTaskOpen ? (
               <form onSubmit={handleSubmit}>
                 <input
                   autoFocus
-                  value={newTask.name} // Keeps state and UI in sync
-                  className="bg-white/5 border-2 border-white/10 p-2 rounded-xl w-full text-white outline-none focus:border-red-500"
-                  type="text"
-                  onChange={(e) => setNewTask({ name: e.target.value })}
+                  value={newTask}
+                  onChange={(e) => setNewTask(e.target.value)}
                   placeholder="Enter task..."
+                  className="bg-white/5 border border-white/20 p-3 rounded-xl w-full text-white outline-none focus:border-emerald-500"
                 />
               </form>
             ) : (
               <button
                 onClick={() => setTaskOpen(true)}
-                className="mt-2 py-2 bg-black border border-white/20 rounded-xl hover:bg-white/5 transition-all"
+                className="w-full py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all"
               >
-                Add Task
+                + New Task
               </button>
             ))}
 
           <button
             onClick={onClose}
-            className="mt-4 py-2 bg-red-600 rounded-xl font-bold hover:bg-red-500 transition-all"
+            className="w-full py-3 text-red-500 rounded-xl font-bold  hover:text-white transition-all"
           >
-            Close
+            Close Journal
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -17,34 +17,42 @@ export default function NavBar() {
   };
 
   if (loading) return null;
-
+  const linkStyle =
+    "text-[10px] uppercase tracking-[0.3em] text-white/50 hover:text-white transition-all duration-300 font-light";
   return (
     <>
-      <nav className="fixed top-0 left-0 w-full h-16 border-b border-white/10 bg-black/50 backdrop-blur-md flex items-center justify-between px-6 md:px-10 z-[100]">
-        <div className="font-cinzel text-xl text-white tracking-widest">
-          ITERANCE
+      <nav className="fixed top-0 left-0 w-full h-16  flex items-center justify-between px-6 md:px-15 md:py-15 z-[100]">
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-transparent backdrop-blur-[2px] pointer-events-none" />
+        {/* LOGO */}
+        <div className="relative z-10">
+          <a
+            href="/"
+            className="font-cinzel text-lg text-white tracking-[0.4em] hover:opacity-70 transition-opacity"
+          >
+            ITERANCE
+            <Link to="/" />
+          </a>
         </div>
-
         {/* --- DESKTOP VIEW (Hidden on Mobile) --- */}
-        <div className="hidden md:flex items-center gap-8 font-cinzel">
-          <span className="text-white/50 text-sm italic">
-            {profile?.display_name}
-          </span>
-          <Link to="/" className="hover:text-emerald-400 transition-colors">
-            Home
-          </Link>
+        <div className="hidden md:flex relative z-10 items-center gap-8">
+          {session ? (
+            <>
+              <Link to="/quest" className={linkStyle}>
+                Quest
+              </Link>
+              <Link to="/settings" className={linkStyle}>
+                Settings
+              </Link>
+            </>
+          ) : (
+            []
+          )}
 
           {session ? (
             <>
-              <Link to="/quest" className="hover:text-emerald-400">
-                Quest
-              </Link>
-              <Link to="/settings" className="hover:text-emerald-400">
-                Settings
-              </Link>
               <button
                 onClick={handleSignOut}
-                className="text-red-400 hover:text-red-300"
+                className="text-[10px] uppercase tracking-[0.3em] text-red-500/60 hover:text-red-400 transition-colors"
               >
                 Signout
               </button>
@@ -52,16 +60,15 @@ export default function NavBar() {
           ) : (
             <Link
               to="/login"
-              className="bg-white/10 px-4 py-1 rounded-full hover:bg-white/20"
+              className="text-[10px] uppercase tracking-[0.3em] text-white/50 hover:text-white transition-all duration-300 font-light rounded-full border-1 px-6 py-1.5"
             >
-              Login
+              Enter
             </Link>
           )}
         </div>
-
         {/* --- MOBILE HAMBURGER (Hidden on Desktop) --- */}
         <button
-          className="md:hidden text-white p-2"
+          className="md:hidden text-white p-2 z-10"
           onClick={() => setisOpen(!isOpen)}
         >
           {isOpen ? "✕" : "☰"}
@@ -75,19 +82,30 @@ export default function NavBar() {
         ${isOpen ? "translate-x-0" : "translate-x-full"}
       `}
       >
-        <div className="flex flex-col items-center justify-center h-full gap-8 text-2xl font-cinzel">
-          <Link to="/" onClick={() => setisOpen(false)}>
+        <div className="flex flex-col items-center justify-center h-full gap-8 text-3xl ">
+          <Link to="/" className="font-cinzel" onClick={() => setisOpen(false)}>
             Home
           </Link>
           {session ? (
             <>
-              <Link to="/quest" onClick={() => setisOpen(false)}>
+              <Link
+                to="/quest"
+                className="text-[15px] uppercase tracking-[0.3em] text-white/50 hover:text-white transition-all duration-300 font-light"
+                onClick={() => setisOpen(false)}
+              >
                 Quest
               </Link>
-              <Link to="/settings" onClick={() => setisOpen(false)}>
+              <Link
+                to="/settings"
+                className="text-[15px] uppercase tracking-[0.3em] text-white/50 hover:text-white transition-all duration-300 font-light"
+                onClick={() => setisOpen(false)}
+              >
                 Settings
               </Link>
-              <button onClick={handleSignOut} className="text-red-400">
+              <button
+                onClick={handleSignOut}
+                className="text-[15px] uppercase tracking-[0.3em] text-red-600 hover:text-red-400 transition-all duration-300 font-light"
+              >
                 Signout
               </button>
             </>
