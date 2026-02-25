@@ -30,7 +30,6 @@ export default function NavBar() {
             className="font-cinzel text-lg text-white tracking-[0.4em] hover:opacity-70 transition-opacity"
           >
             ITERANCE
-            <Link to="/" />
           </a>
         </div>
         {/* --- DESKTOP VIEW (Hidden on Mobile) --- */}

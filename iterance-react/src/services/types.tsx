@@ -3,4 +3,5 @@ export interface Profile {
   display_name: string | null;
   avatar_url: string | null;
   currentDay: number;
+  currentDate: Date;
 }

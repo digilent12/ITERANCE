@@ -83,7 +83,9 @@ export default function TaskBox({
               e.stopPropagation();
               onDelete(id);
             }}
-            className="z-20 p-2 opacity-0 group-hover:opacity-100 hover:bg-red-500/20 rounded-xl transition-all text-white/40 hover:text-red-500"
+            className={`z-20 p-2 opacity-0 group-hover:opacity-100 hover:bg-red-500/20 rounded-xl transition-all text-white/40 hover:text-red-500
+              ${isActive ? "" : "invisible"}
+            `}
           >
             <FaTrashAlt />
           </button>
