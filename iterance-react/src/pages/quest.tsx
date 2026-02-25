@@ -43,22 +43,7 @@ export default function QuestPage() {
     }
   }, [profile]);
 
-  useEffect(() => {
-    const initializeQuest = async () => {
-      if (!profile?.id) return;
-
-      // 1. Check if it's a new day
-      const isNewDay = await timeManager.updateStoredDate(profile.id);
-
-      if (isNewDay) {
-        handleCompleteDay();
-      } else {
-      }
-      timeManager.useDate(profile.id);
-    };
-
-    initializeQuest();
-  }, [profile]);
+ 
 
   // -- Handlers --
   const handleNextDay = () => {
@@ -68,6 +53,38 @@ export default function QuestPage() {
   const handlePrevDay = () => {
     if (viewCenter > 1) setViewCenter((prev) => prev - 1);
   };
+
+    const handleResetDay = async () => {
+    // 1. Move camera back FIRST (Keeps nodes visible during travel)
+    const rollback = setInterval(() => {
+      setViewCenter((prev) => {
+        if (prev <= 1) {
+          clearInterval(rollback);
+          // 2. Reset logic state ONLY when camera reaches the start
+          setCurrentStep(1);
+          setSelectedStep(null);
+          return 1;
+        }
+        return prev - 1;
+      });
+    }, 150); // Slightly faster for better UX
+
+    // 3. Database updates (Parallel)
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .update({ currentDay: 1 })
+      .eq("id", profile?.id);
+
+    const { error: taskError } = await supabase
+      .from("tasks")
+      .delete()
+      .eq("user_id", profile?.id);
+
+    if (profileError)
+      console.error("Profile reset failed:", profileError.message);
+    if (taskError) console.error("Task wipe failed:", taskError.message);
+  };
+
 
   const handleCompleteDay = async () => {
     const { data: tasks, error } = await supabase
@@ -103,6 +120,23 @@ export default function QuestPage() {
     }
   };
 
+   useEffect(() => {
+    const initializeQuest = async () => {
+      if (!profile?.id) return;
+
+      // 1. Check if it's a new day
+      const isNewDay = await timeManager.isNewDay(profile.id);
+
+      if (isNewDay) {
+        console.log("reseting bro");
+        handleCompleteDay();
+      } 
+      timeManager.updateStoredDate(profile.id);
+    };
+
+    initializeQuest();
+  }, [profile]);
+
   const handleDebugCompleteDay = async () => {
     const nextDay = currentStep + 1;
 
@@ -122,36 +156,7 @@ export default function QuestPage() {
     }
   };
 
-  const handleResetDay = async () => {
-    // 1. Move camera back FIRST (Keeps nodes visible during travel)
-    const rollback = setInterval(() => {
-      setViewCenter((prev) => {
-        if (prev <= 1) {
-          clearInterval(rollback);
-          // 2. Reset logic state ONLY when camera reaches the start
-          setCurrentStep(1);
-          setSelectedStep(null);
-          return 1;
-        }
-        return prev - 1;
-      });
-    }, 150); // Slightly faster for better UX
 
-    // 3. Database updates (Parallel)
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({ currentDay: 1 })
-      .eq("id", profile?.id);
-
-    const { error: taskError } = await supabase
-      .from("tasks")
-      .delete()
-      .eq("user_id", profile?.id);
-
-    if (profileError)
-      console.error("Profile reset failed:", profileError.message);
-    if (taskError) console.error("Task wipe failed:", taskError.message);
-  };
 
   const handlers = useSwipeable({
     onSwipedLeft: handleNextDay,
@@ -264,7 +269,7 @@ export default function QuestPage() {
           <p>Current Step: Day {currentStep}</p>
           <div className="flex gap-2 justify-center mt-2">
             <button
-              onClick={handleCompleteDay}
+              onClick={handleDebugCompleteDay}
               className="bg-green-600 px-3 py-1 rounded"
             >
               Complete Day

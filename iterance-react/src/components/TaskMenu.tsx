@@ -18,30 +18,43 @@ export default function TaskMenu({ dayId, isCurrent, onClose }) {
   const [isLocked, setTasksLocked] = useState(false);
   const { profile } = useAuth();
 
-  const pullList = useCallback(async () => {
-    if (!profile?.id) return; // Guard clause to prevent unnecessary calls
+const pullList = useCallback(async () => {
+  if (!profile?.id) return;
 
-    // 1. Fetch Tasks
-    const { error: taskError, data: taskData } = await supabase
-      .from("tasks")
-      .select("*")
-      .eq("day_id", dayId)
-      .eq("user_id", profile.id);
+  // Optional: Add a loading state here
+  // setIsLoading(true);
 
-    if (!taskError) setTasks(taskData || []);
+  try {
+    // Run both queries in parallel to save time
+    const [taskResponse, lockResponse] = await Promise.all([
+      supabase
+        .from("tasks")
+        .select("*")
+        .eq("day_id", dayId)
+        .eq("user_id", profile.id),
+      supabase
+        .from("profiles")
+        .select("goals_locked")
+        .eq("id", profile.id)
+        .single()
+    ]);
 
-    // 2. Fetch Lock Status
-    const { error: lockError, data: lockData } = await supabase
-      .from("profiles")
-      .select("goals_locked")
-      .eq("id", profile.id)
-      .single(); // Use .single() if you only expect one row!
+    // Handle Task Data
+    if (taskResponse.error) throw taskResponse.error;
+    setTasks(taskResponse.data || []);
 
-    // Check if lockData exists before accessing it
-    if (!lockError && lockData) {
-      setTasksLocked(lockData.goals_locked);
+    // Handle Lock Data
+    if (lockResponse.error) throw lockResponse.error;
+    if (lockResponse.data) {
+      setTasksLocked(lockResponse.data.goals_locked);
     }
-  }, [dayId, profile?.id]);
+  } catch (error) {
+    console.error("Error fetching list data:", error.message);
+    // Optional: Add user-facing error toast here
+  } finally {
+    // setIsLoading(false);
+  }
+}, [dayId, profile?.id]);
 
   useEffect(() => {
     pullList();
@@ -138,6 +151,7 @@ export default function TaskMenu({ dayId, isCurrent, onClose }) {
                 onDelete={deleteTask}
                 onComplete={handleToggleComplete}
                 isActive={isCurrent}
+                isLockedIn={isLocked}
               />
             ))}
           </AnimatePresence>
@@ -174,12 +188,14 @@ export default function TaskMenu({ dayId, isCurrent, onClose }) {
             >
               Close Journal
             </button>
+             {!isLocked && (
             <button
               onClick={handleLockGoals}
               className="w-full  text-white/50 rounded-xl font-bold  hover:text-white transition-all"
             >
               Lock Goals
             </button>
+             )}
           </div>
         </div>
       </motion.div>
