@@ -18,66 +18,62 @@ export default function TaskMenu({ dayId, isCurrent, onClose }) {
   const [isLocked, setTasksLocked] = useState(false);
   const { profile } = useAuth();
 
-const pullList = useCallback(async () => {
-  if (!profile?.id) return;
+  const pullList = useCallback(async () => {
+    if (!profile?.id) return;
 
-  // Optional: Add a loading state here
-  // setIsLoading(true);
+    // Optional: Add a loading state here
+    // setIsLoading(true);
 
-  try {
-    // Run both queries in parallel to save time
-    const [taskResponse, lockResponse] = await Promise.all([
-      supabase
-        .from("tasks")
-        .select("*")
-        .eq("day_id", dayId)
-        .eq("user_id", profile.id),
-      supabase
-        .from("profiles")
-        .select("goals_locked")
-        .eq("id", profile.id)
-        .single()
-    ]);
+    try {
+      // Run both queries in parallel to save time
+      const [taskResponse, lockResponse] = await Promise.all([
+        supabase
+          .from("tasks")
+          .select("*")
+          .eq("day_id", dayId)
+          .eq("user_id", profile.id),
+        supabase
+          .from("profiles")
+          .select("goals_locked")
+          .eq("id", profile.id)
+          .single(),
+      ]);
 
-    // Handle Task Data
-    if (taskResponse.error) throw taskResponse.error;
-    setTasks(taskResponse.data || []);
+      // Handle Task Data
+      if (taskResponse.error) throw taskResponse.error;
+      setTasks(taskResponse.data || []);
 
-    // Handle Lock Data
-    if (lockResponse.error) throw lockResponse.error;
-    if (lockResponse.data) {
-      setTasksLocked(lockResponse.data.goals_locked);
+      // Handle Lock Data
+      if (lockResponse.error) throw lockResponse.error;
+      if (lockResponse.data) {
+        setTasksLocked(lockResponse.data.goals_locked);
+      }
+    } catch (error) {
+      console.error("Error fetching list data:", error.message);
+      // Optional: Add user-facing error toast here
+    } finally {
+      // setIsLoading(false);
     }
-  } catch (error) {
-    console.error("Error fetching list data:", error.message);
-    // Optional: Add user-facing error toast here
-  } finally {
-    // setIsLoading(false);
-  }
-}, [dayId, profile?.id]);
+  }, [dayId, profile?.id]);
 
   useEffect(() => {
     pullList();
   }, [pullList]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTask.trim()) return;
 
-    const { error } = await supabase.from("tasks").insert([
-      {
-        title: newTask,
-        day_id: dayId,
-        is_completed: false,
-        user_id: profile.id,
-      },
-    ]);
+    // Just add it to your local list
+    const newEntry = {
+      id: Date.now(), // We just use this for the React 'key'
+      title: newTask,
+      is_completed: false,
+    };
 
-    if (!error) {
-      setNewTask("");
-      setTaskOpen(false);
-      pullList();
-    }
+    setTasks([...tasksList, newEntry]);
+    setNewTask("");
+    setTaskOpen(false);
   };
 
   const deleteTask = async (taskId: number) => {
@@ -110,18 +106,38 @@ const pullList = useCallback(async () => {
   };
 
   const handleLockGoals = async () => {
-    // Update local UI immediately
-    setTasksLocked(true);
+    // 1. Safety check: Don't push if there's nothing to save
+    if (tasksList.length === 0) return;
 
-    // Send the explicit 'true' to the DB, don't rely on the 'isLocked' variable yet
-    const { error } = await supabase
+    // 2. Prepare the clean payload
+    const payload = tasksList.map((t) => ({
+      title: t.title,
+      is_completed: t.is_completed,
+      user_id: profile.id,
+      day_id: dayId,
+    }));
+
+    // 3. Update the Profile AND Insert the Tasks
+    // We do these together. If one fails, we handle it.
+    setTasksLocked(true); // Optimistic UI update
+
+    const { error: taskError } = await supabase.from("tasks").insert(payload);
+
+    if (taskError) {
+      console.error("Tasks failed to save:", taskError.message);
+      setTasksLocked(false);
+      return; // Stop here if tasks didn't save
+    }
+
+    // 4. Now that tasks are safe, lock the profile
+    const { error: profileError } = await supabase
       .from("profiles")
-      .update({ goals_locked: true }) // Changed from 'isLocked' to 'true'
+      .update({ goals_locked: true })
       .eq("id", profile.id);
 
-    if (error) {
-      console.error("The boulder rolled back:", error.message);
-      setTasksLocked(false); // Revert UI if DB fails
+    if (profileError) {
+      console.error("Profile failed to lock:", profileError.message);
+      // Even if locking fails, your tasks are already saved!
     }
   };
   return (
@@ -188,14 +204,14 @@ const pullList = useCallback(async () => {
             >
               Close Journal
             </button>
-             {!isLocked && (
-            <button
-              onClick={handleLockGoals}
-              className="w-full  text-white/50 rounded-xl font-bold  hover:text-white transition-all"
-            >
-              Lock Goals
-            </button>
-             )}
+            {!isLocked && (
+              <button
+                onClick={handleLockGoals}
+                className="w-full  text-white/50 rounded-xl font-bold  hover:text-white transition-all"
+              >
+                Lock Goals
+              </button>
+            )}
           </div>
         </div>
       </motion.div>

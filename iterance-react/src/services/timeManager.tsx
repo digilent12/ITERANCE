@@ -18,10 +18,8 @@ export const timeManager = {
 
     // Using !== handles the "new day" logic regardless of
     // whether the clock moved forward or backward.
-    console.log("today:", today);
-console.log("stored:", data.current_date);
+
     return today !== data.current_date;
-    
   },
 
   /**

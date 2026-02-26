@@ -1,3 +1,4 @@
+import rockTexture from "../images/cracks.png";
 interface ProgressNodeProps {
   isCompleted: boolean;
   isActive: boolean;
@@ -22,6 +23,7 @@ export default function ProgressNode({
     absolute transition-all duration-700 ease-in-out top-1/2 -translate-x-1/2 -translate-y-1/2 
     h-20 w-20 border-2 rounded-[45%_55%_60%_50%] transition-all duration-1000 ease-in-out bg-radial from-zinc-800 from-30% to-black  shadow-[0_0_20px_rgba(0,0,0,0.8)]
     
+    
     /* State: Completed */
     ${isCompleted ? " scale-90 ring-[1px] ring-green-800" : ""}
     
@@ -36,7 +38,16 @@ export default function ProgressNode({
   `}
         onClick={isLocked ? undefined : onToggle} // Prevent clicking if locked
         style={style}
-      ></button>
+      >
+        <div
+          className={`absolute inset-0 opacity-60 mix-blend-overlay transition-opacity duration-1000
+        ${isCompleted ? "opacity-100" : "opacity-40"}`}
+          style={{
+            backgroundImage: `url(${rockTexture})`, // Replace with your variable
+            backgroundSize: "cover",
+          }}
+        />
+      </button>
     </>
   );
 }

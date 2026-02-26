@@ -8,6 +8,7 @@ import { timeManager } from "../services/timeManager";
 import bg1 from "../images/bg1.png";
 import bg2 from "../images/bg2.png";
 import bg3 from "../images/bg3.png";
+import mist from "../images/mist.png";
 
 export default function QuestPage() {
   const { profile, loading } = useAuth();
@@ -43,8 +44,6 @@ export default function QuestPage() {
     }
   }, [profile]);
 
- 
-
   // -- Handlers --
   const handleNextDay = () => {
     if (viewCenter < availableDay) setViewCenter((prev) => prev + 1);
@@ -54,7 +53,7 @@ export default function QuestPage() {
     if (viewCenter > 1) setViewCenter((prev) => prev - 1);
   };
 
-    const handleResetDay = async () => {
+  const handleResetDay = async () => {
     // 1. Move camera back FIRST (Keeps nodes visible during travel)
     const rollback = setInterval(() => {
       setViewCenter((prev) => {
@@ -84,7 +83,6 @@ export default function QuestPage() {
       console.error("Profile reset failed:", profileError.message);
     if (taskError) console.error("Task wipe failed:", taskError.message);
   };
-
 
   const handleCompleteDay = async () => {
     const { data: tasks, error } = await supabase
@@ -120,7 +118,7 @@ export default function QuestPage() {
     }
   };
 
-   useEffect(() => {
+  useEffect(() => {
     const initializeQuest = async () => {
       if (!profile?.id) return;
 
@@ -130,7 +128,7 @@ export default function QuestPage() {
       if (isNewDay) {
         console.log("reseting bro");
         handleCompleteDay();
-      } 
+      }
       timeManager.updateStoredDate(profile.id);
     };
 
@@ -156,8 +154,6 @@ export default function QuestPage() {
     }
   };
 
-
-
   const handlers = useSwipeable({
     onSwipedLeft: handleNextDay,
     onSwipedRight: handlePrevDay,
@@ -175,45 +171,92 @@ export default function QuestPage() {
   return (
     <main
       {...handlers}
-      className="w-full min-h-screen flex flex-col overflow-hidden bg-black items-center justify-center relative"
+      className="fixed inset-0 w-full h-full flex flex-col overflow-hidden bg-gradient-to-b from-[#0a0a0c] via-[#1a120b] to-[#2d1b0a] items-center justify-center"
     >
-      {/* Parallax Background */}
+      {/* 1. THE SUN: Now moves slightly with the viewCenter for depth */}
+      <div
+        className="fixed top-[-5%] w-[800px] h-[800px] pointer-events-none z-0 transition-transform duration-700 ease-out"
+        style={{
+          transform: `translateX(${-viewCenter * 5}px)`, // Very slow parallax
+        }}
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(255,140,0,0.25)_0%,rgba(255,69,0,0.1)_50%,transparent_80%)] blur-[120px]" />
+        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(255,165,0,0.4)_0%,transparent_70%)] blur-[60px]" />
+        <div className="absolute top-[40%] left-[40%] w-16 h-16 bg-white rounded-full blur-[4px] opacity-90 shadow-[0_0_60px_30px_rgba(255,255,255,0.3)]" />
+        <div className="absolute top-[45%] -left-[100%] w-[300%] h-[1px] bg-gradient-to-r from-transparent via-orange-400/10 to-transparent blur-[1px]" />
+      </div>
+
+      {/* 2. PARALLAX LAYERS: Ordered for Depth */}
       <div className="mountains fixed inset-0 w-full h-full z-0 pointer-events-none">
+        {/* BG 3 (Furthest Mountains) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
           style={{
             backgroundImage: `url(${bg3})`,
             backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 10}px bottom`,
+            backgroundPosition: `${-viewCenter * 15}px bottom`,
+            filter: "brightness(0.6) sepia(0.4) saturate(1.2)",
           }}
         />
+
+        {/* Deep Mist (Between BG3 and BG2) */}
+        <div
+          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out opacity-30"
+          style={{
+            backgroundImage: `url(${mist})`,
+            backgroundSize: "contain",
+            backgroundPosition: `${-viewCenter * 25}px bottom`,
+            filter:
+              "invert(48%) sepia(79%) saturate(1500%) hue-rotate(10deg) brightness(80%)",
+          }}
+        />
+
+        {/* BG 2 (Middle Mountains) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
           style={{
             backgroundImage: `url(${bg2})`,
             backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 30}px bottom`,
+            backgroundPosition: `${-viewCenter * 45}px bottom`,
+            filter:
+              "drop-shadow(0px -8px 20px rgba(255, 140, 0, 0.15)) brightness(0.8)",
           }}
         />
+
+        {/* Shallow Mist (Between BG2 and BG1) */}
+        <div
+          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out opacity-20"
+          style={{
+            backgroundImage: `url(${mist})`,
+            backgroundSize: "contain",
+            backgroundPosition: `${-viewCenter * 80}px bottom`, // Moves faster to feel closer
+            filter: "brightness(1.2) contrast(1.1)",
+          }}
+        />
+
+        {/* BG 1 (Closest Ridge) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
           style={{
             backgroundImage: `url(${bg1})`,
             backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 150}px bottom`, // Reduced speed slightly for smoothness
+            backgroundPosition: `${-viewCenter * 120}px bottom`,
+            filter: "brightness(0.7) contrast(1.2)",
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black" />
-        <div className="absolute inset-0 z-[5] bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.4)_70%,#000_90%)]" />
+
+        {/* Atmospheric Varnish: Ties it all together */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-transparent to-transparent opacity-60" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_20%,rgba(255,140,0,0.05)_0%,transparent_50%)]" />
       </div>
 
-      {/* Progress Track */}
-      <div className="relative h-64 w-full rotate-[-15deg] z-10">
-        <div className="absolute top-1/2 w-full h-[2px] bg-white/20" />
+      {/* 3. PROGRESS TRACK: The Path */}
+      <div className="relative h-64 w-full rotate-[-12deg] z-10 mt-20">
+        <div className="absolute top-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
         {visibleNodes.map((dot) => {
           const diff = dot.id - viewCenter;
-          const gap = isMobile ? 60 : 30;
+          const gap = isMobile ? 60 : 35;
           const leftValue = 50 + diff * gap;
 
           return (
@@ -221,22 +264,21 @@ export default function QuestPage() {
               key={dot?.id}
               style={{
                 left: `calc(${leftValue}% )`,
-                transition: "left 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
+                transition: "left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)", // "Heavy" roll feel
               }}
               isCompleted={dot.id < currentStep}
               isActive={dot.id === currentStep}
               isSelected={dot.id === selectedStep}
               isLocked={dot.id > availableDay}
               onToggle={() => {
-                if (dot.id <= availableDay) {
-                  setSelectedStep(dot.id);
-                }
+                if (dot.id <= availableDay) setSelectedStep(dot.id);
               }}
             />
           );
         })}
       </div>
 
+      {/* 4. UI CONTROLS */}
       {/* Navigation Controls */}
       <div className="flex gap-4 p-2 bg-white/5 backdrop-blur-xl border border-white/10 rounded-full z-20">
         <button
@@ -256,33 +298,7 @@ export default function QuestPage() {
         </button>
       </div>
 
-      {/* Debug Menu */}
-      <button
-        onClick={() => setDebugState(!debugActive)}
-        className="text-white/30 hover:text-orange-500/50 z-20 absolute bottom-10"
-      >
-        | System Log Debug |
-      </button>
-
-      {debugActive && (
-        <div className="z-50 text-white mt-8 text-center bg-black/80 p-4 rounded-lg">
-          <p>Current Step: Day {currentStep}</p>
-          <div className="flex gap-2 justify-center mt-2">
-            <button
-              onClick={handleDebugCompleteDay}
-              className="bg-green-600 px-3 py-1 rounded"
-            >
-              Complete Day
-            </button>
-            <button
-              onClick={handleResetDay}
-              className="bg-red-600 px-3 py-1 rounded"
-            >
-              DebugReset
-            </button>
-          </div>
-        </div>
-      )}
+      {/* 5. OVERLAYS */}
 
       {selectedStep && (
         <TaskMenu
