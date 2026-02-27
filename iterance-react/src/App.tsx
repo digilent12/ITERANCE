@@ -8,7 +8,7 @@ import QuestPage from "./pages/quest";
 import SignupPage from "./pages/signup";
 // import { supabase } from "./supabase-client";
 import { AuthProvider } from "./services/authContext";
-import ProtectedRoute from "./services/ProtectedRoute";
+import ProtectedRoute from "./services/protectedRoute";
 
 function App() {
   return (
