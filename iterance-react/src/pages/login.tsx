@@ -12,7 +12,7 @@ export default function LoginPage() {
   const [isViewable, updateViewable] = useState(false);
   const navigate = useNavigate();
 
-  const handleSignIn = async (e) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uservalue.trim() || !passvalue.trim()) {
       return;

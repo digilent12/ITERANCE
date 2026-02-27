@@ -19,11 +19,7 @@ export default function SignupPage() {
   const handleSignup = async () => {
     setLoading(true);
 
-    const { data, error } = await authService.signUp(
-      emailvalue,
-      password,
-      username,
-    );
+    const { error } = await authService.signUp(emailvalue, password, username);
 
     if (error) {
       alert(error.message);
@@ -31,23 +27,6 @@ export default function SignupPage() {
       navigate("/login");
     }
     setLoading(false);
-  };
-
-  const handleUsernameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setUserValue(event.target.value);
-  };
-  const handleEmailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setEmailValue(event.target.value);
-  };
-
-  const handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setPassValue(event.target.value);
-  };
-
-  const handlePasswordConfirmChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setPassConfirmValue(event.target.value);
   };
 
   const toggleViewable = () => {
