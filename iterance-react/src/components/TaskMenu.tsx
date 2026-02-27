@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "../supabase-client";
 import TaskBox from "./taskBox";
 import { useAuth } from "../services/authContext";
-import { CgAddR } from "react-icons/cg";
 
 interface Task {
   id: number;
@@ -11,7 +10,13 @@ interface Task {
   is_completed: boolean;
 }
 
-export default function TaskMenu({ dayId, isCurrent, onClose }) {
+interface TaskMenuProps {
+  dayId: number; // or string, depending on your logic
+  isCurrent: boolean;
+  onClose: () => void;
+}
+
+export default function TaskMenu({ dayId, isCurrent, onClose }: TaskMenuProps) {
   const [newTask, setNewTask] = useState("");
   const [isTaskOpen, setTaskOpen] = useState(false);
   const [tasksList, setTasks] = useState<Task[]>([]);
@@ -49,7 +54,6 @@ export default function TaskMenu({ dayId, isCurrent, onClose }) {
         setTasksLocked(lockResponse.data.goals_locked);
       }
     } catch (error) {
-      console.error("Error fetching list data:", error.message);
       // Optional: Add user-facing error toast here
     } finally {
       // setIsLoading(false);
@@ -113,7 +117,7 @@ export default function TaskMenu({ dayId, isCurrent, onClose }) {
     const payload = tasksList.map((t) => ({
       title: t.title,
       is_completed: t.is_completed,
-      user_id: profile.id,
+      user_id: profile?.id,
       day_id: dayId,
     }));
 
@@ -133,7 +137,7 @@ export default function TaskMenu({ dayId, isCurrent, onClose }) {
     const { error: profileError } = await supabase
       .from("profiles")
       .update({ goals_locked: true })
-      .eq("id", profile.id);
+      .eq("id", profile?.id);
 
     if (profileError) {
       console.error("Profile failed to lock:", profileError.message);

@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { authService } from "../services/auth";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "../services/authContext";
 export default function NavBar() {
   const navigate = useNavigate();
-  const { session, profile, loading } = useAuth();
+  const { session, loading } = useAuth();
   const [isOpen, setisOpen] = useState(false);
 
   const handleSignOut = async () => {
