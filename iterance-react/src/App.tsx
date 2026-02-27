@@ -8,6 +8,7 @@ import QuestPage from "./pages/quest";
 import SignupPage from "./pages/signup";
 // import { supabase } from "./supabase-client";
 import { AuthProvider } from "./services/authContext";
+import ProtectedRoute from "./services/ProtectedRoute";
 
 function App() {
   return (
@@ -18,12 +19,15 @@ function App() {
           <NavBar />
           <Routes>
             {/* Use the session to decide what shows on the root path "/" */}
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<LoginPage />} />
 
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/quest" element={<QuestPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/quest" element={<QuestPage />} />
+            </Route>
           </Routes>
         </div>
       </Router>

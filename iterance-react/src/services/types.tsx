@@ -4,4 +4,5 @@ export interface Profile {
   avatar_url: string | null;
   currentDay: number;
   currentDate: Date;
+  beta_access: boolean;
 }

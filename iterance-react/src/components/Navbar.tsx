@@ -26,7 +26,7 @@ export default function NavBar() {
         {/* LOGO */}
         <div className="relative z-10">
           <a
-            href="/"
+            href="/home"
             className="font-cinzel text-lg text-white tracking-[0.4em] hover:opacity-70 transition-opacity"
           >
             ITERANCE
@@ -39,9 +39,7 @@ export default function NavBar() {
               <Link to="/quest" className={linkStyle}>
                 Quest
               </Link>
-              <Link to="/settings" className={linkStyle}>
-                Settings
-              </Link>
+              <Link className={linkStyle}>Settings</Link>
             </>
           ) : (
             []
