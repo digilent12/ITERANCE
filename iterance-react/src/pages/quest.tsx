@@ -15,10 +15,9 @@ export default function QuestPage() {
 
   // -- State --
   const [isMobile, setIsMobile] = useState(false);
-  const [debugActive, setDebugState] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [viewCenter, setViewCenter] = useState(1);
-  const [selectedStep, setSelectedStep] = useState(null);
+  const [selectedStep, setSelectedStep] = useState(0);
   const [currentStatus, setCurrentStatus] = useState(false);
 
   // -- Derived State (Keeps logic simple and prevents sync bugs) --
@@ -61,7 +60,7 @@ export default function QuestPage() {
           clearInterval(rollback);
           // 2. Reset logic state ONLY when camera reaches the start
           setCurrentStep(1);
-          setSelectedStep(null);
+          setSelectedStep(0);
           return 1;
         }
         return prev - 1;
@@ -134,25 +133,6 @@ export default function QuestPage() {
 
     initializeQuest();
   }, [profile]);
-
-  const handleDebugCompleteDay = async () => {
-    const nextDay = currentStep + 1;
-
-    // Optimistic UI Update
-    setCurrentStep(nextDay);
-    setViewCenter(nextDay);
-
-    const { error } = await supabase
-      .from("profiles")
-      .update({ currentDay: nextDay })
-      .eq("id", profile?.id);
-
-    if (error) {
-      console.error("Update failed:", error.message);
-      // Optional: Revert state if DB fails
-      // setCurrentStep(currentStep);
-    }
-  };
 
   const handlers = useSwipeable({
     onSwipedLeft: handleNextDay,
@@ -254,28 +234,30 @@ export default function QuestPage() {
       <div className="relative h-64 w-full rotate-[-12deg] z-10 mt-20">
         <div className="absolute top-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
-        {visibleNodes.map((dot) => {
-          const diff = dot.id - viewCenter;
-          const gap = isMobile ? 60 : 35;
-          const leftValue = 50 + diff * gap;
+        {visibleNodes
+          .filter((dot): dot is { id: number } => dot !== null)
+          .map((dot) => {
+            const diff = dot.id - viewCenter;
+            const gap = isMobile ? 60 : 35;
+            const leftValue = 50 + diff * gap;
 
-          return (
-            <ProgressNode
-              key={dot?.id}
-              style={{
-                left: `calc(${leftValue}% )`,
-                transition: "left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)", // "Heavy" roll feel
-              }}
-              isCompleted={dot.id < currentStep}
-              isActive={dot.id === currentStep}
-              isSelected={dot.id === selectedStep}
-              isLocked={dot.id > availableDay}
-              onToggle={() => {
-                if (dot.id <= availableDay) setSelectedStep(dot.id);
-              }}
-            />
-          );
-        })}
+            return (
+              <ProgressNode
+                key={dot?.id}
+                style={{
+                  left: `calc(${leftValue}% )`,
+                  transition: "left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)", // "Heavy" roll feel
+                }}
+                isCompleted={dot.id < currentStep}
+                isActive={dot.id === currentStep}
+                isSelected={dot.id === selectedStep}
+                isLocked={dot.id > availableDay}
+                onToggle={() => {
+                  if (dot.id <= availableDay) setSelectedStep(dot.id);
+                }}
+              />
+            );
+          })}
       </div>
 
       {/* 4. UI CONTROLS */}
@@ -304,7 +286,7 @@ export default function QuestPage() {
         <TaskMenu
           dayId={selectedStep}
           isCurrent={selectedStep === currentStep}
-          onClose={() => setSelectedStep(null)}
+          onClose={() => setSelectedStep(0)}
         />
       )}
     </main>
