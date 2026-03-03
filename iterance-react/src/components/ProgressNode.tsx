@@ -20,7 +20,6 @@ export default function ProgressNode({
   isLocked,
   previousCompleted,
   onToggle,
-  label = "Goal",
 }: ProgressNodeProps) {
   if (!previousCompleted && !isLocked) return null;
 
