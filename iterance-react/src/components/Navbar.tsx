@@ -37,7 +37,7 @@ export default function NavBar() {
           {session ? (
             <>
               <Link to="/quest" className={linkStyle}>
-                Quest
+                GOALS
               </Link>
               {/* <Link to="/settings" className={linkStyle}>
                 Settings

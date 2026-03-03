@@ -193,7 +193,7 @@ export default function QuestPage() {
         <div className="absolute top-[45%] -left-[100%] w-[300%] h-[1px] bg-gradient-to-r from-transparent via-orange-400/10 to-transparent blur-[1px]" />
       </div>
 
-      <div className="mountains fixed inset-0 w-full h-full z-0 pointer-events-none">
+      <div className="mountains fixed inset-0 w-full h-full z-0 pointer-events-none ">
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
           style={{
@@ -233,7 +233,7 @@ export default function QuestPage() {
           }}
         />
         <div
-          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
+          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out "
           style={{
             backgroundImage: `url(${bg1})`,
             backgroundSize: "contain",
@@ -242,10 +242,10 @@ export default function QuestPage() {
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-transparent to-transparent opacity-60" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_20%,rgba(255,140,0,0.05)_0%,transparent_50%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_20%,rgba(255,140,0,0.05)_0%,transparent_50%)] backdrop-blur-sm" />
       </div>
 
-      <div className="relative h-64 w-full rotate-[-12deg] z-10 mt-20">
+      <div className="relative h-64 w-full rotate-[-12deg] z-10 mt-20 ">
         <div className="absolute top-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
         {visibleNodes
           .filter((dot): dot is { id: number } => dot !== null)
