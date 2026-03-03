@@ -18,9 +18,9 @@ export default function QuestPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [viewCenter, setViewCenter] = useState(1);
   const [selectedStep, setSelectedStep] = useState(0);
-  const [currentStatus, setCurrentStatus] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  // -- Derived State (Keeps logic simple and prevents sync bugs) --
+  // -- Derived State --
   const totalDays = currentStep + 1;
   const availableDay = totalDays - 1;
   const visibleIds = [viewCenter - 1, viewCenter, viewCenter + 1];
@@ -28,7 +28,6 @@ export default function QuestPage() {
     .map((id) => (id <= 0 ? null : { id }))
     .filter(Boolean);
 
-  // -- Initialization --
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
@@ -43,7 +42,6 @@ export default function QuestPage() {
     }
   }, [profile]);
 
-  // -- Handlers --
   const handleNextDay = () => {
     if (viewCenter < availableDay) setViewCenter((prev) => prev + 1);
   };
@@ -53,86 +51,118 @@ export default function QuestPage() {
   };
 
   const handleResetDay = async () => {
-    // 1. Move camera back FIRST (Keeps nodes visible during travel)
+    if (isProcessing) return;
+    setIsProcessing(true);
+
     const rollback = setInterval(() => {
       setViewCenter((prev) => {
         if (prev <= 1) {
           clearInterval(rollback);
-          // 2. Reset logic state ONLY when camera reaches the start
           setCurrentStep(1);
           setSelectedStep(0);
           return 1;
         }
         return prev - 1;
       });
-    }, 150); // Slightly faster for better UX
+    }, 150);
 
-    // 3. Database updates (Parallel)
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({ currentDay: 1 })
-      .eq("id", profile?.id);
-
-    const { error: taskError } = await supabase
-      .from("tasks")
-      .delete()
-      .eq("user_id", profile?.id);
-
-    if (profileError)
-      console.error("Profile reset failed:", profileError.message);
-    if (taskError) console.error("Task wipe failed:", taskError.message);
+    try {
+      await Promise.all([
+        supabase
+          .from("profiles")
+          .update({ currentDay: 1, goals_locked: false })
+          .eq("id", profile?.id),
+        supabase.from("tasks").delete().eq("user_id", profile?.id),
+      ]);
+    } catch (err) {
+      console.error("Reset failed:", err);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
-  const handleCompleteDay = async () => {
-    const { data: tasks, error } = await supabase
-      .from("tasks")
-      .select("is_completed")
-      .eq("user_id", profile?.id)
-      .eq("day_id", profile?.currentDay); // Assuming you track which day the task belongs to
+  // 1. LIVE UPDATE (Finished today, but can't start tomorrow yet)
+  const handleLiveComplete = async () => {
+    if (isProcessing || !profile?.id) return;
+    setIsProcessing(true);
 
-    if (error || !tasks || tasks.length === 0) {
-      setCurrentStatus(false);
-    } else if (tasks.every((task) => task.is_completed === true)) {
-      setCurrentStatus(true);
-    }
-
-    if (currentStatus === true) {
+    try {
       const nextDay = currentStep + 1;
 
-      setCurrentStep(nextDay);
-      setViewCenter(nextDay);
-
+      // Update DB: Move to next day but KEEP IT LOCKED
       const { error } = await supabase
         .from("profiles")
-        .update({ currentDay: nextDay })
-        .eq("id", profile?.id);
+        .update({
+          currentDay: nextDay,
+          goals_locked: true, // <--- Keep it locked!
+          day_completed: true, // This marks that today is "Done"
+        })
+        .eq("id", profile.id);
 
-      if (error) {
-        console.error("Update failed:", error.message);
-        // Optional: Revert state if DB fails
-        // setCurrentStep(currentStep);
+      if (!error) {
+        setCurrentStep(nextDay);
+        setViewCenter(nextDay);
       }
-    } else {
-      handleResetDay();
+    } catch (err) {
+      console.error("Live update failed:", err);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // 2. DAILY UNLOCK (The "New Day" wake-up call)
+  const handleCompleteDay = async () => {
+    if (isProcessing || !profile?.id) return;
+    setIsProcessing(true);
+
+    try {
+      // Check tasks for the CURRENTLY saved day
+      const { data: tasks } = await supabase
+        .from("tasks")
+        .select("is_completed")
+        .eq("user_id", profile.id)
+        .eq("day_id", profile.currentDay);
+
+      const isDayComplete =
+        tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
+
+      if (isDayComplete) {
+        // It's a new calendar day AND they finished yesterday's work.
+        // NOW we officially unlock the goals for the new day.
+        const { error: updateError } = await supabase
+          .from("profiles")
+          .update({
+            goals_locked: false, // <--- FINALLY UNLOCK
+            day_completed: false, // Reset the completion flag
+          })
+          .eq("id", profile.id);
+
+        if (!updateError) {
+          // No need to increment nextDay here because LiveComplete already did it,
+          // we are just "opening the gates" for the day they are already on.
+        }
+      } else {
+        // They didn't finish yesterday? Reset to Day 1.
+        await handleResetDay();
+      }
+    } catch (err) {
+      console.error("Completion check failed:", err);
+    } finally {
+      setIsProcessing(false);
     }
   };
 
   useEffect(() => {
     const initializeQuest = async () => {
       if (!profile?.id) return;
-
-      // 1. Check if it's a new day
       const isNewDay = await timeManager.isNewDay(profile.id);
-
       if (isNewDay) {
-        console.log("reseting bro");
-        handleCompleteDay();
+        await handleCompleteDay();
+        await timeManager.updateStoredDate(profile.id);
       }
-      timeManager.updateStoredDate(profile.id);
     };
-
     initializeQuest();
-  }, [profile]);
+  }, [profile?.id]);
 
   const handlers = useSwipeable({
     onSwipedLeft: handleNextDay,
@@ -153,12 +183,9 @@ export default function QuestPage() {
       {...handlers}
       className="fixed inset-0 w-full h-full flex flex-col overflow-hidden bg-gradient-to-b from-[#0a0a0c] via-[#1a120b] to-[#2d1b0a] items-center justify-center"
     >
-      {/* 1. THE SUN: Now moves slightly with the viewCenter for depth */}
       <div
         className="fixed top-[-5%] w-[800px] h-[800px] pointer-events-none z-0 transition-transform duration-700 ease-out"
-        style={{
-          transform: `translateX(${-viewCenter * 5}px)`, // Very slow parallax
-        }}
+        style={{ transform: `translateX(${-viewCenter * 5}px)` }}
       >
         <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(255,140,0,0.25)_0%,rgba(255,69,0,0.1)_50%,transparent_80%)] blur-[120px]" />
         <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(255,165,0,0.4)_0%,transparent_70%)] blur-[60px]" />
@@ -166,9 +193,7 @@ export default function QuestPage() {
         <div className="absolute top-[45%] -left-[100%] w-[300%] h-[1px] bg-gradient-to-r from-transparent via-orange-400/10 to-transparent blur-[1px]" />
       </div>
 
-      {/* 2. PARALLAX LAYERS: Ordered for Depth */}
       <div className="mountains fixed inset-0 w-full h-full z-0 pointer-events-none">
-        {/* BG 3 (Furthest Mountains) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
           style={{
@@ -178,8 +203,6 @@ export default function QuestPage() {
             filter: "brightness(0.6) sepia(0.4) saturate(1.2)",
           }}
         />
-
-        {/* Deep Mist (Between BG3 and BG2) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out opacity-30"
           style={{
@@ -190,8 +213,6 @@ export default function QuestPage() {
               "invert(48%) sepia(79%) saturate(1500%) hue-rotate(10deg) brightness(80%)",
           }}
         />
-
-        {/* BG 2 (Middle Mountains) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
           style={{
@@ -202,19 +223,15 @@ export default function QuestPage() {
               "drop-shadow(0px -8px 20px rgba(255, 140, 0, 0.15)) brightness(0.8)",
           }}
         />
-
-        {/* Shallow Mist (Between BG2 and BG1) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out opacity-20"
           style={{
             backgroundImage: `url(${mist})`,
             backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 80}px bottom`, // Moves faster to feel closer
+            backgroundPosition: `${-viewCenter * 80}px bottom`,
             filter: "brightness(1.2) contrast(1.1)",
           }}
         />
-
-        {/* BG 1 (Closest Ridge) */}
         <div
           className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
           style={{
@@ -224,16 +241,12 @@ export default function QuestPage() {
             filter: "brightness(0.7) contrast(1.2)",
           }}
         />
-
-        {/* Atmospheric Varnish: Ties it all together */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-transparent to-transparent opacity-60" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_20%,rgba(255,140,0,0.05)_0%,transparent_50%)]" />
       </div>
 
-      {/* 3. PROGRESS TRACK: The Path */}
       <div className="relative h-64 w-full rotate-[-12deg] z-10 mt-20">
         <div className="absolute top-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-
         {visibleNodes
           .filter((dot): dot is { id: number } => dot !== null)
           .map((dot) => {
@@ -241,27 +254,46 @@ export default function QuestPage() {
             const gap = isMobile ? 60 : 35;
             const leftValue = 50 + diff * gap;
 
+            // LOGIC DEFINITIONS:
+            // 1. Is this day actually finished?
+            const isFinished = dot.id < currentStep;
+
+            // 2. Is this the node the user is currently "on"?
+            const isCurrentNode = dot.id === currentStep;
+
+            // 3. Was the node before this one completed?
+            // This allows the "Tomorrow" node to appear even if currentDay hasn't advanced yet.
+            const wasPreviousDone = dot.id === 1 || dot.id <= currentStep;
+
+            // 4. availableDay logic: usually currentStep,
+            // but you might want to show dot.id if previous was completed.
+            const isVisible = dot.id <= currentStep;
+
             return (
               <ProgressNode
-                key={dot?.id}
+                key={dot.id}
                 style={{
                   left: `calc(${leftValue}% )`,
-                  transition: "left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)", // "Heavy" roll feel
+                  transition: "left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)",
                 }}
-                isCompleted={dot.id < currentStep}
-                isActive={dot.id === currentStep}
+                isCompleted={isFinished}
+                isActive={isCurrentNode}
                 isSelected={dot.id === selectedStep}
-                isLocked={dot.id > availableDay}
+                // It's "Locked" if it's the future node (Tomorrow)
+                isLocked={dot.id > currentStep}
+                // Your new prop: tells the node if it should show up based on progress
+                previousCompleted={wasPreviousDone}
                 onToggle={() => {
-                  if (dot.id <= availableDay) setSelectedStep(dot.id);
+                  // Only allow opening the menu for days we have reached
+                  if (dot.id <= currentStep) {
+                    setSelectedStep(dot.id);
+                  }
                 }}
               />
             );
           })}
       </div>
 
-      {/* 4. UI CONTROLS */}
-      {/* Navigation Controls */}
       <div className="flex gap-4 p-2 bg-white/5 backdrop-blur-xl border border-white/10 rounded-full z-20">
         <button
           className="px-6 py-2 text-white/50 font-bold disabled:opacity-20"
@@ -280,13 +312,12 @@ export default function QuestPage() {
         </button>
       </div>
 
-      {/* 5. OVERLAYS */}
-
-      {selectedStep && (
+      {selectedStep !== 0 && (
         <TaskMenu
           dayId={selectedStep}
           isCurrent={selectedStep === currentStep}
           onClose={() => setSelectedStep(0)}
+          onDayComplete={handleLiveComplete} // Pass the new function
         />
       )}
     </main>

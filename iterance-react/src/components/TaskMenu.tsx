@@ -11,26 +11,39 @@ interface Task {
 }
 
 interface TaskMenuProps {
-  dayId: number; // or string, depending on your logic
+  dayId: number;
   isCurrent: boolean;
   onClose: () => void;
+  onDayComplete: () => void;
 }
 
-export default function TaskMenu({ dayId, isCurrent, onClose }: TaskMenuProps) {
+export default function TaskMenu({
+  dayId,
+  isCurrent,
+  onClose,
+  onDayComplete,
+}: TaskMenuProps) {
+  const { profile } = useAuth();
   const [newTask, setNewTask] = useState("");
   const [isTaskOpen, setTaskOpen] = useState(false);
   const [tasksList, setTasks] = useState<Task[]>([]);
-  const [isLocked, setTasksLocked] = useState(false);
-  const { profile } = useAuth();
+
+  // FIX: Initialize isLocked based on logic so it doesn't flicker
+  // If it's a past day, it's definitely locked. If it's current, we check profile.
+  const [isLocked, setTasksLocked] = useState(() => {
+    if (!isCurrent) return true;
+    return profile?.goals_locked || false;
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+
+  const isEverythingDone =
+    tasksList.length > 0 && tasksList.every((t) => t.is_completed);
 
   const pullList = useCallback(async () => {
     if (!profile?.id) return;
-
-    // Optional: Add a loading state here
-    // setIsLoading(true);
-
     try {
-      // Run both queries in parallel to save time
       const [taskResponse, lockResponse] = await Promise.all([
         supabase
           .from("tasks")
@@ -43,22 +56,18 @@ export default function TaskMenu({ dayId, isCurrent, onClose }: TaskMenuProps) {
           .eq("id", profile.id)
           .single(),
       ]);
-
-      // Handle Task Data
-      if (taskResponse.error) throw taskResponse.error;
-      setTasks(taskResponse.data || []);
-
-      // Handle Lock Data
-      if (lockResponse.error) throw lockResponse.error;
+      if (taskResponse.data) setTasks(taskResponse.data);
       if (lockResponse.data) {
-        setTasksLocked(lockResponse.data.goals_locked);
+        // Only the current day respects the "goals_locked" column
+        // Past days are always locked
+        setTasksLocked(!isCurrent ? true : lockResponse.data.goals_locked);
       }
     } catch (error) {
-      // Optional: Add user-facing error toast here
+      console.error("Fetch failed:", error);
     } finally {
-      // setIsLoading(false);
+      setIsLoadingData(false);
     }
-  }, [dayId, profile?.id]);
+  }, [dayId, profile?.id, isCurrent]);
 
   useEffect(() => {
     pullList();
@@ -67,156 +76,175 @@ export default function TaskMenu({ dayId, isCurrent, onClose }: TaskMenuProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTask.trim()) return;
-
-    // Just add it to your local list
-    const newEntry = {
-      id: Date.now(), // We just use this for the React 'key'
-      title: newTask,
-      is_completed: false,
-    };
-
+    const newEntry = { id: Date.now(), title: newTask, is_completed: false };
     setTasks([...tasksList, newEntry]);
     setNewTask("");
     setTaskOpen(false);
   };
 
   const deleteTask = async (taskId: number) => {
-    // Optimistic Update
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
-
-    const { error } = await supabase.from("tasks").delete().eq("id", taskId);
-    if (error) pullList(); // Rollback on error
+    await supabase.from("tasks").delete().eq("id", taskId);
   };
 
   const handleToggleComplete = async (taskId: number) => {
-    const task = tasksList.find((t) => t.id === taskId);
-    if (!task) return;
-
-    const newStatus = !task.is_completed;
-
-    // Optimistic UI update
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId ? { ...t, is_completed: newStatus } : t,
-      ),
+    const updatedTasks = tasksList.map((t) =>
+      t.id === taskId ? { ...t, is_completed: true } : t,
     );
+    setTasks(updatedTasks);
 
     const { error } = await supabase
       .from("tasks")
-      .update({ is_completed: newStatus })
+      .update({ is_completed: true })
       .eq("id", taskId);
 
-    if (error) pullList();
+    if (error) {
+      pullList();
+      return;
+    }
+
+    const allDone = updatedTasks.every((t) => t.is_completed);
+    if (allDone && isCurrent) {
+      onDayComplete();
+    }
   };
 
   const handleLockGoals = async () => {
-    // 1. Safety check: Don't push if there's nothing to save
-    if (tasksList.length === 0) return;
+    if (isSubmitting || tasksList.length === 0) return;
+    setIsSubmitting(true);
 
-    // 2. Prepare the clean payload
-    const payload = tasksList.map((t) => ({
-      title: t.title,
-      is_completed: t.is_completed,
-      user_id: profile?.id,
-      day_id: dayId,
-    }));
+    // Optimistically lock the UI
+    setTasksLocked(true);
 
-    // 3. Update the Profile AND Insert the Tasks
-    // We do these together. If one fails, we handle it.
-    setTasksLocked(true); // Optimistic UI update
+    try {
+      const payload = tasksList.map((t) => ({
+        title: t.title,
+        is_completed: false,
+        user_id: profile?.id,
+        day_id: dayId,
+      }));
 
-    const { error: taskError } = await supabase.from("tasks").insert(payload);
+      // FIX: Clear local list to prevent duplication glitch
+      const localBackup = [...tasksList];
+      setTasks([]);
 
-    if (taskError) {
-      console.error("Tasks failed to save:", taskError.message);
-      setTasksLocked(false);
-      return; // Stop here if tasks didn't save
-    }
+      const { error: taskError } = await supabase.from("tasks").insert(payload);
+      if (taskError) {
+        setTasks(localBackup);
+        setTasksLocked(false);
+        throw taskError;
+      }
 
-    // 4. Now that tasks are safe, lock the profile
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({ goals_locked: true })
-      .eq("id", profile?.id);
+      await supabase
+        .from("profiles")
+        .update({ goals_locked: true })
+        .eq("id", profile?.id);
 
-    if (profileError) {
-      console.error("Profile failed to lock:", profileError.message);
-      // Even if locking fails, your tasks are already saved!
+      await pullList();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-md p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         className={`bg-black/50 flex flex-col items-center rounded-3xl border shadow-2xl text-white max-w-[400px] w-full max-h-[80vh] p-8 transition-all duration-300
-          ${isLocked ? "animate-shake border-orange-400/50" : " border-white/10"}
-          `}
+          ${isLocked ? "animate-shake border-orange-400/50" : " border-white/10"}`}
       >
         <div className="text-center mb-6">
           <h2 className="text-white/30 text-xs uppercase tracking-widest">
             Day {dayId}
           </h2>
-          <h1 className="text-3xl font-bold tracking-tight">GOALS</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {isEverythingDone ? "COMPLETED" : "GOALS"}
+          </h1>
         </div>
 
         <div className="w-full flex flex-col gap-3 overflow-y-auto overflow-x-hidden px-1 custom-scrollbar mb-6">
           <AnimatePresence mode="popLayout">
-            {tasksList.map((task) => (
-              <TaskBox
-                key={task.id}
-                id={task.id}
-                taskName={task.title}
-                isCompleted={task.is_completed}
-                onDelete={deleteTask}
-                onComplete={handleToggleComplete}
-                isActive={isCurrent}
-                isLockedIn={isLocked}
-              />
-            ))}
+            {!isLoadingData &&
+              tasksList.map((task) => (
+                <TaskBox
+                  key={task.id}
+                  id={task.id}
+                  taskName={task.title}
+                  isCompleted={task.is_completed}
+                  onDelete={deleteTask}
+                  onComplete={handleToggleComplete}
+                  isActive={isCurrent}
+                  isLockedIn={isLocked}
+                />
+              ))}
           </AnimatePresence>
         </div>
 
         <div className="w-full flex flex-col gap-3 border-t border-white/5 pt-6">
-          {isCurrent &&
-            (isTaskOpen ? (
-              <form onSubmit={handleSubmit}>
-                <input
-                  autoFocus
-                  value={newTask}
-                  onChange={(e) => setNewTask(e.target.value)}
-                  placeholder="Enter task..."
-                  className={`bg-white/5 border border-white/20 p-3 rounded-xl w-full text-white outline-none focus:border-emerald-500
-                   
-                    `}
-                />
-              </form>
-            ) : (
-              !isLocked && (
-                <button
-                  onClick={() => setTaskOpen(true)}
-                  className="w-full py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all"
-                >
-                  + New Task
-                </button>
-              )
-            ))}
-          <div className="flex flex-grid">
-            <button
-              onClick={onClose}
-              className="w-full py-3 text-red-500 rounded-xl font-bold  hover:text-white transition-all"
+          {isLoadingData ? (
+            <div className="text-center py-4 text-white/20 text-sm">
+              Synchronizing...
+            </div>
+          ) : isEverythingDone ? (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-center py-2"
             >
-              Close Journal
-            </button>
-            {!isLocked && (
+              <p className="text-orange-400 font-bold tracking-widest text-xs mb-4">
+                QUEST COMPLETE
+              </p>
               <button
-                onClick={handleLockGoals}
-                className="w-full  text-white/50 rounded-xl font-bold  hover:text-white transition-all"
+                onClick={onClose}
+                className="w-full py-3 bg-orange-500/20 border border-orange-500/50 text-orange-400 rounded-xl font-bold hover:bg-orange-500/30 transition-all"
               >
-                Lock Goals
+                Continue Journey
               </button>
-            )}
-          </div>
+            </motion.div>
+          ) : (
+            <>
+              {isCurrent &&
+                !isLocked &&
+                (isTaskOpen ? (
+                  <form onSubmit={handleSubmit}>
+                    <input
+                      autoFocus
+                      value={newTask}
+                      onChange={(e) => setNewTask(e.target.value)}
+                      placeholder="Enter task..."
+                      className="bg-white/5 border border-white/20 p-3 rounded-xl w-full text-white outline-none focus:border-emerald-500"
+                    />
+                  </form>
+                ) : (
+                  <button
+                    onClick={() => setTaskOpen(true)}
+                    className="w-full py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all"
+                  >
+                    + New Task
+                  </button>
+                ))}
+              <div className="flex gap-2">
+                <button
+                  onClick={onClose}
+                  className="w-full py-3 text-red-500 rounded-xl font-bold hover:text-white transition-all"
+                >
+                  {isLocked ? "Return" : "Close"}
+                </button>
+                {!isLocked && isCurrent && (
+                  <button
+                    onClick={handleLockGoals}
+                    disabled={isSubmitting}
+                    className="w-full text-white/50 rounded-xl font-bold hover:text-white transition-all disabled:opacity-30"
+                  >
+                    {isSubmitting ? "Locking..." : "Lock Goals"}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </motion.div>
     </div>

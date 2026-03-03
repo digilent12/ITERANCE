@@ -4,6 +4,7 @@ interface ProgressNodeProps {
   isActive: boolean;
   isSelected: boolean;
   isLocked: boolean;
+  previousCompleted: boolean;
   style?: React.CSSProperties;
   onToggle: () => void;
 }
@@ -13,6 +14,7 @@ export default function ProgressNode({
   isActive,
   isSelected,
   isLocked,
+  previousCompleted,
   onToggle,
 }: ProgressNodeProps) {
   return (
@@ -35,6 +37,8 @@ export default function ProgressNode({
     
     /* State: Locked (Future nodes) */
     ${isLocked ? "invisible border-white/5" : "border-white/10 cursor-pointer"}
+
+    ${previousCompleted ? "visible" : "invisible"}
   `}
         onClick={isLocked ? undefined : onToggle} // Prevent clicking if locked
         style={style}
