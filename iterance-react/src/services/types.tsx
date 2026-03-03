@@ -3,8 +3,9 @@ export interface Profile {
   display_name: string | null;
   avatar_url: string | null;
   currentDay: number;
-  currentDate: Date;
-  beta_access: boolean;
+  current_date: Date;
   goals_locked: boolean;
+  beta_access: boolean;
   day_completed: boolean;
+  admin_access: boolean;
 }

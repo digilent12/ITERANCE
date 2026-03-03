@@ -17,42 +17,50 @@ const AuthContext = createContext<{
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<Profile | null>(null);
+
+  // 1. Initialize profile from LocalStorage so it "just knows"
+  const [profile, setProfile] = useState<Profile | null>(() => {
+    const saved = localStorage.getItem("user_profile");
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  const [loading, setLoading] = useState(!profile); // If we have a saved profile, don't show loading screen
 
   useEffect(() => {
-    // 1. Check active sessions on load
+    const fetchProfile = async (userId: string) => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (data) {
+        setProfile(data);
+        // 2. Save it for next time
+        localStorage.setItem("user_profile", JSON.stringify(data));
+      }
+      setLoading(false);
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      setLoading(false); // UI shows up immediately!
-
-      // Fetch profile in the background - don't make the UI wait for this
       if (session) {
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .maybeSingle()
-          .then(({ data }) => setProfile(data));
+        fetchProfile(session.user.id);
+      } else {
+        setLoading(false);
       }
     });
 
-    // 2. Listen for changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      setLoading(false);
-
       if (session) {
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .maybeSingle()
-          .then(({ data }) => setProfile(data));
+        fetchProfile(session.user.id);
       } else {
         setProfile(null);
+        localStorage.removeItem("user_profile"); // Clear on logout
+        setLoading(false);
       }
     });
 
@@ -60,7 +68,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   return (
-    // 2. Add 'profile' to the provider value
     <AuthContext.Provider value={{ session, profile, loading }}>
       {children}
     </AuthContext.Provider>
