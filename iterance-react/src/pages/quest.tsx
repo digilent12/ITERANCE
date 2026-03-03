@@ -267,7 +267,6 @@ export default function QuestPage() {
 
             // 4. availableDay logic: usually currentStep,
             // but you might want to show dot.id if previous was completed.
-            const isVisible = dot.id <= currentStep;
 
             return (
               <ProgressNode
