@@ -5,4 +5,6 @@ export interface Profile {
   currentDay: number;
   currentDate: Date;
   beta_access: boolean;
+  goals_locked: boolean;
+  day_completed: boolean;
 }
