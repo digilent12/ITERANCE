@@ -15,7 +15,6 @@ interface TaskMenuProps {
   isCurrent: boolean;
   onClose: () => void;
   onDayComplete: () => void;
-  onDayUnlock: () => void;
 }
 
 export default function TaskMenu({
@@ -23,7 +22,6 @@ export default function TaskMenu({
   isCurrent,
   onClose,
   onDayComplete,
-  onDayUnlock,
 }: TaskMenuProps) {
   const { profile } = useAuth();
   const [newTask, setNewTask] = useState("");
