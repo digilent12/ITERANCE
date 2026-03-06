@@ -8,4 +8,5 @@ export interface Profile {
   beta_access: boolean;
   day_completed: boolean;
   admin_access: boolean;
+  previous_done: boolean;
 }

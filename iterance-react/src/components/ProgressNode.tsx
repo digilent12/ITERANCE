@@ -57,6 +57,8 @@ export default function ProgressNode({
           
           /* Selection Ring */
           ${isSelected ? "ring-2 ring-white/20 ring-offset-4 ring-offset-transparent" : ""}
+
+        
         `}
       >
         {/* The "Core": A subtle internal glow when completed */}

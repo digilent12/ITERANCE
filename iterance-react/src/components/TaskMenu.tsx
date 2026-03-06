@@ -15,6 +15,7 @@ interface TaskMenuProps {
   isCurrent: boolean;
   onClose: () => void;
   onDayComplete: () => void;
+  onDayUnlock: () => void;
 }
 
 export default function TaskMenu({
@@ -22,6 +23,7 @@ export default function TaskMenu({
   isCurrent,
   onClose,
   onDayComplete,
+  onDayUnlock,
 }: TaskMenuProps) {
   const { profile } = useAuth();
   const [newTask, setNewTask] = useState("");
@@ -44,7 +46,7 @@ export default function TaskMenu({
   const pullList = useCallback(async () => {
     if (!profile?.id) return;
     try {
-      const [taskResponse, lockResponse] = await Promise.all([
+      const [taskResponse, lockResponse, previousResponse] = await Promise.all([
         supabase
           .from("tasks")
           .select("*")
@@ -55,12 +57,25 @@ export default function TaskMenu({
           .select("goals_locked")
           .eq("id", profile.id)
           .single(),
+        supabase
+          .from("profiles")
+          .select("previous_done")
+          .eq("id", profile.id)
+          .single(),
       ]);
       if (taskResponse.data) setTasks(taskResponse.data);
       if (lockResponse.data) {
         // Only the current day respects the "goals_locked" column
         // Past days are always locked
         setTasksLocked(!isCurrent ? true : lockResponse.data.goals_locked);
+      }
+      if (previousResponse.data?.previous_done) {
+        setTasksLocked(profile?.day_completed ? true : false);
+      }
+      if (!previousResponse.data?.previous_done) {
+        setTasksLocked(true);
+
+        console.log("false");
       }
     } catch (error) {
       console.error("Fetch failed:", error);

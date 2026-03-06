@@ -16,6 +16,7 @@ export default function QuestPage() {
   // -- State --
   const [isMobile, setIsMobile] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
+  const [currentCompletedLive, setCompletedLive] = useState(false);
   const [viewCenter, setViewCenter] = useState(1);
   const [selectedStep, setSelectedStep] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -70,7 +71,7 @@ export default function QuestPage() {
       await Promise.all([
         supabase
           .from("profiles")
-          .update({ currentDay: 1, goals_locked: false })
+          .update({ currentDay: 1, goals_locked: false, previous_done: false })
           .eq("id", profile?.id),
         supabase.from("tasks").delete().eq("user_id", profile?.id),
       ]);
@@ -85,6 +86,8 @@ export default function QuestPage() {
   const handleLiveComplete = async () => {
     if (isProcessing || !profile?.id) return;
     setIsProcessing(true);
+    setCompletedLive(true);
+    console.log("SetCompletedLive");
 
     try {
       const nextDay = currentStep + 1;
@@ -96,12 +99,14 @@ export default function QuestPage() {
           currentDay: nextDay,
           goals_locked: true, // <--- Keep it locked!
           day_completed: true, // This marks that today is "Done"
+          previous_done: true,
         })
         .eq("id", profile.id);
 
       if (!error) {
         setCurrentStep(nextDay);
         setViewCenter(nextDay);
+        setSelectedStep(nextDay);
       }
     } catch (err) {
       console.error("Live update failed:", err);
@@ -114,41 +119,82 @@ export default function QuestPage() {
   const handleCompleteDay = async () => {
     if (isProcessing || !profile?.id) return;
     setIsProcessing(true);
-
+    console.log("HANDLING DAY COMPLETE");
+    console.log(currentCompletedLive);
     try {
-      // Check tasks for the CURRENTLY saved day
-      const { data: tasks } = await supabase
-        .from("tasks")
-        .select("is_completed")
-        .eq("user_id", profile.id)
-        .eq("day_id", profile.currentDay);
+      if (currentCompletedLive) {
+        console.log("live");
+        const { data: tasks } = await supabase
+          .from("tasks")
+          .select("is_completed")
 
-      const isDayComplete =
-        tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
+          .eq("user_id", profile.id)
+          .eq("day_id", profile.currentDay - 1);
 
-      if (isDayComplete) {
-        // It's a new calendar day AND they finished yesterday's work.
-        // NOW we officially unlock the goals for the new day.
-        const { error: updateError } = await supabase
-          .from("profiles")
-          .update({
-            goals_locked: false, // <--- FINALLY UNLOCK
-            day_completed: false, // Reset the completion flag
-          })
-          .eq("id", profile.id);
+        const isDayComplete =
+          tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
+        console.log("isDayComplete: " + isDayComplete);
 
-        if (!updateError) {
-          // No need to increment nextDay here because LiveComplete already did it,
-          // we are just "opening the gates" for the day they are already on.
+        if (isDayComplete) {
+          // It's a new calendar day AND they finished yesterday's work.
+          // NOW we officially unlock the goals for the new day.
+          const { error: updateError } = await supabase
+            .from("profiles")
+            .update({
+              goals_locked: false, // <--- FINALLY UNLOCK
+              day_completed: false,
+              previous_done: false, // Reset the completion flag
+            })
+            .eq("id", profile.id);
+          console.log("previous false");
+
+          if (!updateError) {
+            // No need to increment nextDay here because LiveComplete already did it,
+            // we are just "opening the gates" for the day they are already on.
+          }
         }
-      } else {
-        // They didn't finish yesterday? Reset to Day 1.
-        await handleResetDay();
+
+        if (!currentCompletedLive) {
+          console.log("ofline");
+
+          const { data: tasks } = await supabase
+            .from("tasks")
+            .select("is_completed")
+            .eq("user_id", profile.id)
+            .eq("day_id", profile.currentDay);
+
+          const isDayComplete =
+            tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
+
+          if (isDayComplete) {
+            // It's a new calendar day AND they finished yesterday's work.
+            // NOW we officially unlock the goals for the new day.
+            const { error: updateError } = await supabase
+              .from("profiles")
+              .update({
+                goals_locked: false, // <--- FINALLY UNLOCK
+                day_completed: false, // Reset the completion flag
+                previous_done: false,
+              })
+              .eq("id", profile.id);
+
+            if (!updateError) {
+              // No need to increment nextDay here because LiveComplete already did it,
+              // we are just "opening the gates" for the day they are already on.
+            }
+            console.log("previous false");
+          }
+          // Check tasks for the CURRENTLY saved day
+        } else {
+          // They didn't finish yesterday? Reset to Day 1.
+          await handleResetDay();
+        }
       }
     } catch (err) {
       console.error("Completion check failed:", err);
     } finally {
       setIsProcessing(false);
+      setCompletedLive(false);
     }
   };
 
