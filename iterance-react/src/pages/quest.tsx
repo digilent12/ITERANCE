@@ -12,6 +12,7 @@ import mist from "../images/mist.png";
 
 export default function QuestPage() {
   const { profile, loading } = useAuth();
+  const [isDataReady, setIsDataReady] = useState(false);
 
   // -- State --
   const [isMobile, setIsMobile] = useState(false);
@@ -40,6 +41,7 @@ export default function QuestPage() {
     if (profile?.currentDay) {
       setCurrentStep(profile.currentDay);
       setViewCenter(profile.currentDay);
+      setIsDataReady(true); // Data is now synced
     }
   }, [profile]);
   /*
@@ -86,10 +88,9 @@ export default function QuestPage() {
   const handleLiveComplete = async () => {
     if (isProcessing || !profile?.id) return;
     setIsProcessing(true);
+    const nextDay = currentStep + 1;
 
     try {
-      const nextDay = currentStep + 1;
-
       // Update DB: Move to next day but KEEP IT LOCKED
       const { error } = await supabase
         .from("profiles")
@@ -100,17 +101,18 @@ export default function QuestPage() {
           previous_done: true,
         })
         .eq("id", profile.id);
-
-      if (!error) {
-        setCurrentStep(nextDay);
-        setViewCenter(nextDay);
-        setSelectedStep(nextDay);
-      }
     } catch (err) {
       console.error("Live update failed:", err);
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleContinueJourney = () => {
+    const nextDay = currentStep + 1;
+    setCurrentStep(nextDay);
+    setSelectedStep(nextDay);
+    setViewCenter(nextDay);
   };
 
   // 2. DAILY UNLOCK (The "New Day" wake-up call)
@@ -185,7 +187,7 @@ export default function QuestPage() {
   });
   */
 
-  if (loading) {
+  if (loading || !isDataReady) {
     return (
       <div className="min-h-screen flex items-center bg-black justify-center text-white">
         Loading Quest...
@@ -330,6 +332,7 @@ export default function QuestPage() {
           isCurrent={selectedStep === currentStep}
           onClose={() => setSelectedStep(0)}
           onDayComplete={handleLiveComplete} // Pass the new function
+          continueJourney={handleContinueJourney}
         />
       )}
     </main>

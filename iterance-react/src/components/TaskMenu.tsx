@@ -15,6 +15,7 @@ interface TaskMenuProps {
   isCurrent: boolean;
   onClose: () => void;
   onDayComplete: () => void;
+  continueJourney: () => void;
 }
 
 export default function TaskMenu({
@@ -22,6 +23,7 @@ export default function TaskMenu({
   isCurrent,
   onClose,
   onDayComplete,
+  continueJourney,
 }: TaskMenuProps) {
   const { profile } = useAuth();
   const [newTask, setNewTask] = useState("");
@@ -211,7 +213,7 @@ export default function TaskMenu({
                 QUEST COMPLETE
               </p>
               <button
-                onClick={onClose}
+                onClick={continueJourney}
                 className="w-full py-3 bg-orange-500/20 border border-orange-500/50 text-orange-400 rounded-xl font-bold hover:bg-orange-500/30 transition-all"
               >
                 Continue Journey
