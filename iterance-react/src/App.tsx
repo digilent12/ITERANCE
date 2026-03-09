@@ -30,7 +30,7 @@ function AppContent() {
       <Routes>
         <Route
           path="/"
-          element={profile?.admin_access ? <HomePage /> : <LoginPage />}
+          element={profile?.admin_access ? <HomePage /> : <QuestPage />}
         />
 
         <Route path="/login" element={<LoginPage />} />
