@@ -263,7 +263,7 @@ export default function QuestPage() {
           .filter((dot): dot is { id: number } => dot !== null)
           .map((dot) => {
             const diff = dot.id - viewCenter;
-            const gap = isMobile ? 60 : 60;
+            const gap = isMobile ? 70 : 60;
             const leftValue = 50 + diff * gap;
 
             // LOGIC DEFINITIONS:
