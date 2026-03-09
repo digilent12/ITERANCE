@@ -61,20 +61,20 @@ export default function TaskMenu({
           .eq("id", profile.id)
           .single(),
       ]);
-      if (taskResponse.data) setTasks(taskResponse.data);
-      if (lockResponse.data) {
-        // Only the current day respects the "goals_locked" column
-        // Past days are always locked
-        setTasksLocked(!isCurrent ? true : lockResponse.data.goals_locked);
-      }
-      if (previousResponse.data?.previous_done) {
-        setTasksLocked(profile?.day_completed ? true : false);
-      }
-      if (!previousResponse.data?.previous_done) {
-        setTasksLocked(true);
 
-        console.log("false");
-      }
+      if (taskResponse.data) setTasks(taskResponse.data);
+
+      // 1. Calculate the lock status locally
+      const goalsLocked = lockResponse.data?.goals_locked ?? false;
+      const previousDone = previousResponse.data?.previous_done ?? false;
+
+      // 2. Logic: It's locked if it's a past day,
+      // OR if goals are manually locked,
+      // OR if the previous day isn't finished (if that's your requirement).
+      const shouldLock = !isCurrent || goalsLocked || !previousDone;
+
+      // 3. Update state exactly once
+      setTasksLocked(shouldLock);
     } catch (error) {
       console.error("Fetch failed:", error);
     } finally {

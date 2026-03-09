@@ -3,7 +3,7 @@ import ProgressNode from "../components/ProgressNode";
 import TaskMenu from "../components/TaskMenu";
 import { useAuth } from "../services/authContext";
 import { supabase } from "../supabase-client";
-import { useSwipeable } from "react-swipeable";
+//import { useSwipeable } from "react-swipeable";
 import { timeManager } from "../services/timeManager";
 import bg1 from "../images/bg1.png";
 import bg2 from "../images/bg2.png";
@@ -16,14 +16,14 @@ export default function QuestPage() {
   // -- State --
   const [isMobile, setIsMobile] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
-  const [currentCompletedLive, setCompletedLive] = useState(false);
+
   const [viewCenter, setViewCenter] = useState(1);
   const [selectedStep, setSelectedStep] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
 
   // -- Derived State --
-  const totalDays = currentStep + 1;
-  const availableDay = totalDays - 1;
+  // const totalDays = currentStep + 1;
+  // const availableDay = totalDays - 1;
   const visibleIds = [viewCenter - 1, viewCenter, viewCenter + 1];
   const visibleNodes = visibleIds
     .map((id) => (id <= 0 ? null : { id }))
@@ -42,7 +42,7 @@ export default function QuestPage() {
       setViewCenter(profile.currentDay);
     }
   }, [profile]);
-
+  /*
   const handleNextDay = () => {
     if (viewCenter < availableDay) setViewCenter((prev) => prev + 1);
   };
@@ -50,7 +50,7 @@ export default function QuestPage() {
   const handlePrevDay = () => {
     if (viewCenter > 1) setViewCenter((prev) => prev - 1);
   };
-
+*/
   const handleResetDay = async () => {
     if (isProcessing) return;
     setIsProcessing(true);
@@ -71,7 +71,7 @@ export default function QuestPage() {
       await Promise.all([
         supabase
           .from("profiles")
-          .update({ currentDay: 1, goals_locked: false, previous_done: false })
+          .update({ currentDay: 1, goals_locked: false, previous_done: true })
           .eq("id", profile?.id),
         supabase.from("tasks").delete().eq("user_id", profile?.id),
       ]);
@@ -86,8 +86,6 @@ export default function QuestPage() {
   const handleLiveComplete = async () => {
     if (isProcessing || !profile?.id) return;
     setIsProcessing(true);
-    setCompletedLive(true);
-    console.log("SetCompletedLive");
 
     try {
       const nextDay = currentStep + 1;
@@ -116,85 +114,55 @@ export default function QuestPage() {
   };
 
   // 2. DAILY UNLOCK (The "New Day" wake-up call)
+  // 2. DAILY UNLOCK (The "New Day" wake-up call)
+  // QuestPage.tsx
+
   const handleCompleteDay = async () => {
     if (isProcessing || !profile?.id) return;
     setIsProcessing(true);
-    console.log("HANDLING DAY COMPLETE");
-    console.log(currentCompletedLive);
+
     try {
-      if (currentCompletedLive) {
-        console.log("live");
-        const { data: tasks } = await supabase
-          .from("tasks")
-          .select("is_completed")
+      // 1. Check the DB for the day you were JUST on.
+      // If you are on Day 3 now, we check if Day 2 tasks were all finished.
+      const dayToCheck = profile.currentDay - 1;
 
-          .eq("user_id", profile.id)
-          .eq("day_id", profile.currentDay - 1);
+      const { data: tasks } = await supabase
+        .from("tasks")
+        .select("is_completed")
+        .eq("user_id", profile.id)
+        .eq("day_id", dayToCheck);
 
-        const isDayComplete =
-          tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
-        console.log("isDayComplete: " + isDayComplete);
+      const isDayComplete =
+        tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
 
-        if (isDayComplete) {
-          // It's a new calendar day AND they finished yesterday's work.
-          // NOW we officially unlock the goals for the new day.
-          const { error: updateError } = await supabase
+      if (isDayComplete || profile.currentDay === 1) {
+        // SUCCESS: They finished yesterday. Unlock today's goals.
+        await Promise.all([
+          supabase
             .from("profiles")
             .update({
-              goals_locked: false, // <--- FINALLY UNLOCK
+              goals_locked: false,
               day_completed: false,
-              previous_done: false, // Reset the completion flag
+              previous_done: true,
             })
-            .eq("id", profile.id);
-          console.log("previous false");
-
-          if (!updateError) {
-            // No need to increment nextDay here because LiveComplete already did it,
-            // we are just "opening the gates" for the day they are already on.
-          }
-        }
-
-        if (!currentCompletedLive) {
-          console.log("ofline");
-
-          const { data: tasks } = await supabase
+            .eq("id", profile.id),
+          // Important: Only delete tasks if you want a clean slate for the new day
+          supabase
             .from("tasks")
-            .select("is_completed")
+            .delete()
             .eq("user_id", profile.id)
-            .eq("day_id", profile.currentDay);
-
-          const isDayComplete =
-            tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
-
-          if (isDayComplete) {
-            // It's a new calendar day AND they finished yesterday's work.
-            // NOW we officially unlock the goals for the new day.
-            const { error: updateError } = await supabase
-              .from("profiles")
-              .update({
-                goals_locked: false, // <--- FINALLY UNLOCK
-                day_completed: false, // Reset the completion flag
-                previous_done: false,
-              })
-              .eq("id", profile.id);
-
-            if (!updateError) {
-              // No need to increment nextDay here because LiveComplete already did it,
-              // we are just "opening the gates" for the day they are already on.
-            }
-            console.log("previous false");
-          }
-          // Check tasks for the CURRENTLY saved day
-        } else {
-          // They didn't finish yesterday? Reset to Day 1.
-          await handleResetDay();
-        }
+            .eq("day_id", dayToCheck),
+        ]);
+        console.log("New day unlocked!");
+      } else {
+        // FAILURE: They didn't finish. Reset to Day 1.
+        console.log("Yesterday wasn't finished. Resetting...");
+        await handleResetDay();
       }
     } catch (err) {
       console.error("Completion check failed:", err);
     } finally {
       setIsProcessing(false);
-      setCompletedLive(false);
     }
   };
 
@@ -209,12 +177,13 @@ export default function QuestPage() {
     };
     initializeQuest();
   }, [profile?.id]);
-
+  /*
   const handlers = useSwipeable({
     onSwipedLeft: handleNextDay,
     onSwipedRight: handlePrevDay,
     preventScrollOnSwipe: true,
   });
+  */
 
   if (loading) {
     return (
@@ -225,10 +194,7 @@ export default function QuestPage() {
   }
 
   return (
-    <main
-      {...handlers}
-      className="fixed inset-0 w-full h-full flex flex-col overflow-hidden bg-gradient-to-b from-[#0a0a0c] via-[#1a120b] to-[#2d1b0a] items-center justify-center"
-    >
+    <main className="fixed inset-0 w-full h-full flex flex-col overflow-hidden bg-gradient-to-b from-[#0a0a0c] via-[#1a120b] to-[#2d1b0a] items-center justify-center">
       <div
         className="fixed top-[-5%] w-[800px] h-[800px] pointer-events-none z-0 transition-transform duration-700 ease-out"
         style={{ transform: `translateX(${-viewCenter * 5}px)` }}
@@ -297,7 +263,7 @@ export default function QuestPage() {
           .filter((dot): dot is { id: number } => dot !== null)
           .map((dot) => {
             const diff = dot.id - viewCenter;
-            const gap = isMobile ? 60 : 35;
+            const gap = isMobile ? 60 : 60;
             const leftValue = 50 + diff * gap;
 
             // LOGIC DEFINITIONS:
@@ -338,7 +304,7 @@ export default function QuestPage() {
             );
           })}
       </div>
-
+      {/*
       <div className="flex gap-4 p-2 bg-white/5 backdrop-blur-xl border border-white/10 rounded-full z-20">
         <button
           className="px-6 py-2 text-white/50 font-bold disabled:opacity-20"
@@ -356,6 +322,7 @@ export default function QuestPage() {
           Next
         </button>
       </div>
+    */}
 
       {selectedStep !== 0 && (
         <TaskMenu
