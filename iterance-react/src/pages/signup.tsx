@@ -5,21 +5,22 @@ import { FaEyeSlash } from "react-icons/fa";
 import { FaEye } from "react-icons/fa";
 import { authService } from "../services/auth";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 
 export default function SignupPage() {
-  const [password, setPassValue] = useState("");
+  const [password, setPassword] = useState("");
   const [passconfirmvalue, setPassConfirmValue] = useState("");
   const [username, setUserValue] = useState("");
-  const [emailvalue, setEmailValue] = useState("");
-  const [viewType, changeViewType] = useState("password");
-  const [isViewable, updateViewable] = useState(false);
+  const [email, setEmail] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSignup = async () => {
     setLoading(true);
 
-    const { error } = await authService.signUp(emailvalue, password, username);
+    const { error } = await authService.signUp(email, password, username);
 
     if (error) {
       alert(error.message);
@@ -29,123 +30,153 @@ export default function SignupPage() {
     setLoading(false);
   };
 
-  const toggleViewable = () => {
-    if (isViewable === true) {
-      changeViewType("password");
-      updateViewable(false);
-    } else if (isViewable === false) {
-      changeViewType("text");
-      updateViewable(true);
-    }
-  };
-
-  const inputClasses =
-    "w-full bg-transparent border-b border-white/10 p-3 text-[10px] uppercase tracking-[0.3em] text-white outline-none focus:border-white/40 transition-colors placeholder:text-white/20";
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center bg-black justify-center text-white font-mono uppercase tracking-widest">
+        Loading Signup
+      </div>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black">
-      {/* 1. THE TEXTURE (Matches your home page) */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
+    <main className="min-h-screen w-full bg-[#050505] flex items-center justify-center p-6 overflow-y-auto">
+      {/* 1. Ambient Background Light (Fixes the "Too Dark" vibe) */}
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-orange-500/10 rounded-full blur-[120px]" />
+      </div>
 
-      {/* 2. THE CONTAINER */}
-      <div className="relative w-full max-w-sm px-8 flex flex-col gap-8">
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <h1 className="font-cinzel text-2xl tracking-[0.4em] text-white">
-            SIGN UP
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative z-10 w-full max-w-md bg-white/[0.03] backdrop-blur-xl border border-white/10 p-10 rounded-[2.5rem] shadow-2xl"
+      >
+        <header className="text-center mb-10">
+          <h2 className="text-[10px] uppercase tracking-[0.5em] text-orange-500 font-bold mb-2">
+            Iterance
+          </h2>
+          <h1 className="text-3xl font-serif italic text-white">
+            Welcome Back
           </h1>
-          <p className="text-[8px] tracking-[0.5em] text-white/30 uppercase font-light italic">
-            Iteration starts here
-          </p>
-        </div>
+        </header>
 
-        {/* 3. THE FORM STACK */}
-        <div className="flex flex-col gap-4">
-          <input
-            className={inputClasses}
-            type="text"
-            value={username}
-            onChange={(e) => setUserValue(e.target.value)} // Inline update
-            placeholder="Username"
-          />
-
-          <input
-            className={inputClasses}
-            type="email"
-            value={emailvalue}
-            onChange={(e) => setEmailValue(e.target.value)} // Inline update
-            placeholder="Email"
-          />
-
-          <div className="relative">
+        <form onSubmit={handleSignup} className="space-y-6">
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase tracking-widest text-white/40 ml-1">
+              Username
+            </label>
             <input
-              className={inputClasses}
-              type={viewType}
-              value={password}
-              onChange={(e) => setPassValue(e.target.value)}
-              placeholder="Password"
+              type="username"
+              value={username}
+              onChange={(e) => setUserValue(e.target.value)}
+              className="w-full bg-white/[0.05] border border-white/10 rounded-2xl p-4 text-white outline-none focus:border-white/30 transition-all"
+              placeholder="username"
+              required
             />
-            <button
-              onClick={toggleViewable}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-white/20 hover:text-white transition-colors"
-            >
-              {isViewable ? <FaEye size={14} /> : <FaEyeSlash size={14} />}
-            </button>
           </div>
 
-          <input
-            className={inputClasses}
-            type={viewType}
-            value={passconfirmvalue}
-            onChange={(e) => setPassConfirmValue(e.target.value)}
-            placeholder="Confirm Password"
-          />
-        </div>
-
-        {/* 4. ACTIONS */}
-        <div className="flex flex-col gap-6">
-          <button
-            className="w-full bg-white py-4 text-[10px] font-bold uppercase tracking-[0.4em] text-black hover:bg-zinc-200 transition-all active:scale-95 disabled:opacity-50"
-            onClick={handleSignup}
-            disabled={loading}
-          >
-            {loading ? "Registering..." : "Create Account"}
-          </button>
-
-          <div className="flex items-center gap-4">
-            <div className="h-[1px] flex-1 bg-white/5" />
-            <span className="text-[8px] text-white/20 tracking-widest uppercase italic">
-              Or Connect
-            </span>
-            <div className="h-[1px] flex-1 bg-white/5" />
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase tracking-widest text-white/40 ml-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-white/[0.05] border border-white/10 rounded-2xl p-4 text-white outline-none focus:border-white/30 transition-all"
+              placeholder="name@domain.com"
+              required
+            />
           </div>
 
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-3">
-              <button className="flex items-center justify-center gap-3 border border-white/5 py-3 hover:bg-white/5 transition-all group">
-                <img
-                  src={googlelogo}
-                  alt="Google"
-                  className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
-                />
-                <span className="text-[9px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white">
-                  Google
-                </span>
-              </button>
-              <button className="flex items-center justify-center gap-3 border border-white/5 py-3 hover:bg-white/5 transition-all group">
-                <img
-                  src={applelogo}
-                  alt="Apple"
-                  className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
-                />
-                <span className="text-[9px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white">
-                  Apple
-                </span>
+          <div className="space-y-2 relative">
+            <label className="text-[10px] uppercase tracking-widest text-white/40 ml-1">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-white/[0.05] border border-white/10 rounded-2xl p-4 text-white outline-none focus:border-white/30 transition-all"
+                placeholder="••••••••"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/20 hover:text-white transition-colors"
+              >
+                {showPassword ? <FaEyeSlash /> : <FaEye />}
               </button>
             </div>
           </div>
+
+          <div className="space-y-2 relative">
+            <label className="text-[10px] uppercase tracking-widest text-white/40 ml-1">
+              Confirm Password
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={passconfirmvalue}
+                onChange={(e) => setPassConfirmValue(e.target.value)}
+                className="w-full bg-white/[0.05] border border-white/10 rounded-2xl p-4 text-white outline-none focus:border-white/30 transition-all"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-4 bg-white text-black rounded-2xl font-bold hover:bg-zinc-200 transition-all shadow-lg shadow-white/5 active:scale-[0.98]"
+          >
+            Sign Up
+          </button>
+        </form>
+
+        {/* 2. Social Logins - Styled as Ghost Buttons */}
+        <div className="mt-8 space-y-3">
+          <div className="relative flex items-center justify-center py-2">
+            <div className="absolute w-full h-[1px] bg-white/5" />
+            <span className="relative px-4 text-[10px] uppercase tracking-widest text-white">
+              Or continue with
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <button className="flex items-center justify-center gap-2 py-3 bg-white/[0.03] border border-white/10 rounded-xl hover:bg-white/[0.08] transition-all text-sm">
+              <img
+                src={googlelogo}
+                alt="Google"
+                className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
+              />{" "}
+              Google
+            </button>
+            <button className="flex items-center justify-center gap-2 py-3 bg-white/[0.03] border border-white/10 rounded-xl hover:bg-white/[0.08] transition-all text-sm">
+              <img
+                src={applelogo}
+                alt="Google"
+                className="w-4 opacity-50 group-hover:opacity-100 transition-opacity"
+              />{" "}
+              Apple
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+
+        {/* 3. The "Missing" Create Account Link */}
+        <footer className="mt-10 text-center">
+          <p className="text-sm text-white/40">
+            Don't have an account?{" "}
+            <button
+              onClick={() => navigate("/signup")}
+              className="text-white font-bold hover:underline underline-offset-4"
+            >
+              Create Account
+            </button>
+          </p>
+        </footer>
+      </motion.div>
+    </main>
   );
 }
