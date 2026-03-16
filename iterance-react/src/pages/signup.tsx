@@ -165,17 +165,6 @@ export default function SignupPage() {
         </div>
 
         {/* 3. The "Missing" Create Account Link */}
-        <footer className="mt-10 text-center">
-          <p className="text-sm text-white/40">
-            Don't have an account?{" "}
-            <button
-              onClick={() => navigate("/signup")}
-              className="text-white font-bold hover:underline underline-offset-4"
-            >
-              Create Account
-            </button>
-          </p>
-        </footer>
       </motion.div>
     </main>
   );
