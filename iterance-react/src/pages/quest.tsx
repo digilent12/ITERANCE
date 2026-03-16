@@ -1,78 +1,45 @@
 import { useState, useEffect } from "react";
-
+import ProgressNode from "../components/ProgressNode";
 import TaskMenu from "../components/TaskMenu";
 import { useAuth } from "../services/authContext";
 import { supabase } from "../supabase-client";
-//import { useSwipeable } from "react-swipeable";
 import { timeManager } from "../services/timeManager";
 
 export default function QuestPage() {
   const { profile, loading } = useAuth();
   const [isDataReady, setIsDataReady] = useState(false);
 
-  // -- State --
-  const [isMobile, setIsMobile] = useState(false);
+  // -- Minimal State --
   const [currentStep, setCurrentStep] = useState(1);
-
-  const [viewCenter, setViewCenter] = useState(1);
   const [selectedStep, setSelectedStep] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
-
-  // -- Derived State --
-  // const totalDays = currentStep + 1;
-  // const availableDay = totalDays - 1;
-  const visibleIds = [viewCenter - 1, viewCenter, viewCenter + 1];
-  const visibleNodes = visibleIds
-    .map((id) => (id <= 0 ? null : { id }))
-    .filter(Boolean);
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
 
   useEffect(() => {
     if (profile?.currentDay) {
       setCurrentStep(profile.currentDay);
-      setViewCenter(profile.currentDay);
-      setIsDataReady(true); // Data is now synced
+      setIsDataReady(true);
     }
   }, [profile]);
-  /*
-  const handleNextDay = () => {
-    if (viewCenter < availableDay) setViewCenter((prev) => prev + 1);
-  };
 
-  const handlePrevDay = () => {
-    if (viewCenter > 1) setViewCenter((prev) => prev - 1);
-  };
-*/
   const handleResetDay = async () => {
     if (isProcessing) return;
     setIsProcessing(true);
-
-    const rollback = setInterval(() => {
-      setViewCenter((prev) => {
-        if (prev <= 1) {
-          clearInterval(rollback);
-          setCurrentStep(1);
-          setSelectedStep(0);
-          return 1;
-        }
-        return prev - 1;
-      });
-    }, 150);
 
     try {
       await Promise.all([
         supabase
           .from("profiles")
-          .update({ currentDay: 1, goals_locked: false, previous_done: true })
+          .update({
+            currentDay: 1,
+            goals_locked: false,
+            day_completed: false,
+            previous_done: true,
+          })
           .eq("id", profile?.id),
         supabase.from("tasks").delete().eq("user_id", profile?.id),
       ]);
+      setCurrentStep(1);
+      setSelectedStep(0);
     } catch (err) {
       console.error("Reset failed:", err);
     } finally {
@@ -80,20 +47,18 @@ export default function QuestPage() {
     }
   };
 
-  // 1. LIVE UPDATE (Finished today, but can't start tomorrow yet)
   const handleLiveComplete = async () => {
     if (isProcessing || !profile?.id) return;
     setIsProcessing(true);
     const nextDay = currentStep + 1;
 
     try {
-      // Update DB: Move to next day but KEEP IT LOCKED
-      const { error } = await supabase
+      await supabase
         .from("profiles")
         .update({
           currentDay: nextDay,
-          goals_locked: true, // <--- Keep it locked!
-          day_completed: true, // This marks that today is "Done"
+          goals_locked: true,
+          day_completed: true,
           previous_done: true,
         })
         .eq("id", profile.id);
@@ -108,22 +73,14 @@ export default function QuestPage() {
     const nextDay = currentStep + 1;
     setCurrentStep(nextDay);
     setSelectedStep(nextDay);
-    setViewCenter(nextDay);
   };
-
-  // 2. DAILY UNLOCK (The "New Day" wake-up call)
-  // 2. DAILY UNLOCK (The "New Day" wake-up call)
-  // QuestPage.tsx
 
   const handleCompleteDay = async () => {
     if (isProcessing || !profile?.id) return;
     setIsProcessing(true);
 
     try {
-      // 1. Check the DB for the day you were JUST on.
-      // If you are on Day 3 now, we check if Day 2 tasks were all finished.
       const dayToCheck = profile.currentDay - 1;
-
       const { data: tasks } = await supabase
         .from("tasks")
         .select("is_completed")
@@ -134,7 +91,6 @@ export default function QuestPage() {
         tasks && tasks.length > 0 && tasks.every((t) => t.is_completed);
 
       if (isDayComplete || profile.currentDay === 1) {
-        // SUCCESS: They finished yesterday. Unlock today's goals.
         await Promise.all([
           supabase
             .from("profiles")
@@ -144,17 +100,13 @@ export default function QuestPage() {
               previous_done: true,
             })
             .eq("id", profile.id),
-          // Important: Only delete tasks if you want a clean slate for the new day
           supabase
             .from("tasks")
             .delete()
             .eq("user_id", profile.id)
             .eq("day_id", dayToCheck),
         ]);
-        console.log("New day unlocked!");
       } else {
-        // FAILURE: They didn't finish. Reset to Day 1.
-        console.log("Yesterday wasn't finished. Resetting...");
         await handleResetDay();
       }
     } catch (err) {
@@ -166,106 +118,95 @@ export default function QuestPage() {
 
   useEffect(() => {
     const initializeQuest = async () => {
-      if (!profile?.id || isProcessing) return; // Don't interrupt if we are mid-save
-
+      if (!profile?.id || isProcessing) return;
       const isNewDay = await timeManager.isNewDay(profile.id);
       if (isNewDay && selectedStep === 0) {
-        // Only reset if the menu is closed
         await handleCompleteDay();
         await timeManager.updateStoredDate(profile.id);
       }
     };
     initializeQuest();
   }, [profile?.id]);
-  /*
-  const handlers = useSwipeable({
-    onSwipedLeft: handleNextDay,
-    onSwipedRight: handlePrevDay,
-    preventScrollOnSwipe: true,
-  });
-  */
 
   if (loading || !isDataReady) {
     return (
-      <div className="min-h-screen flex items-center bg-black justify-center text-white">
+      <div className="min-h-screen flex items-center bg-black justify-center text-white font-mono uppercase tracking-widest">
         Loading Quest...
       </div>
     );
   }
+
   return (
-    <main className="min-h-screen w-full bg-[#0a0a0a] text-[#e0e0e0] flex flex-col items-center overflow-y-auto pb-20">
-      {/* Subtle Progress Header */}
-      <header className="w-full max-w-2xl mt-12 px-6 flex justify-between items-end border-b border-white/10 pb-4">
+    <main className="min-h-screen w-full bg-[#0a0a0a] text-[#e0e0e0] flex flex-col items-center overflow-hidden">
+      {/* Fixed Header */}
+      <header className="relative z-20 w-full max-w-2xl mt-16 pt-15 px-8 flex justify-between items-end border-b border-white/5 ">
         <div>
-          <h1 className="text-xs uppercase tracking-[0.3em] text-white/40 font-bold">
-            The Ascent
-          </h1>
-          <p className="text-3xl font-serif italic">Day {currentStep}</p>
+          <h2 className="text-[10px] uppercase tracking-[0.4em] text-white/30 font-bold">
+            The Continuous Struggle
+          </h2>
+          <h1 className="text-4xl font-serif italic text-white/90">Ascent</h1>
         </div>
         <div className="text-right">
-          <span className="text-[10px] uppercase text-orange-500/80 font-bold tracking-widest">
-            Status
+          <span className="text-[10px] uppercase text-orange-500 font-bold tracking-widest">
+            Day
           </span>
-          <p className="text-sm font-mono">
-            {profile?.goals_locked ? "Locked" : "Active"}
-          </p>
+          <p className="text-3xl font-mono leading-none">{currentStep}</p>
         </div>
       </header>
 
-      {/* The Central Focus: The Boulder */}
-      <section className="relative flex-1 w-full max-w-md flex flex-col items-center justify-center py-20">
-        {/* Visual representation of the "Hill" - simple CSS line */}
-        <div className="absolute left-1/2 -translate-x-1/2 h-full w-[1px] bg-gradient-to-b from-transparent via-white/20 to-transparent z-0" />
+      {/* Vertical Track Section */}
+      <section className="relative flex-1 w-full flex flex-col items-center justify-center">
+        {/* The "Path" vertical line */}
+        <div className="absolute h-full w-[1px] bg-gradient-to-b from-transparent via-white/10 to-transparent" />
 
-        {/* The Current Node - "The Boulder" */}
-        <button
-          onClick={() => setSelectedStep(currentStep)}
-          disabled={isProcessing}
-          className={`
-            group relative z-10 w-48 h-48 rounded-full 
-            flex items-center justify-center
-            transition-all duration-500 ease-out
-            ${
-              profile?.day_completed
-                ? "bg-orange-500/10 border-2 border-orange-500 shadow-[0_0_30px_rgba(249,115,22,0.2)]"
-                : "bg-[#111] border border-white/20 hover:border-white/50"
-            }
-          `}
-        >
-          {/* Inner Textures/Labels */}
-          <div className="text-center">
-            <span className="block text-[10px] uppercase tracking-tighter text-white/40 group-hover:text-white transition-colors">
-              {profile?.day_completed ? "Completed" : "Current Task"}
-            </span>
-            <span className="text-4xl font-light tracking-widest">
-              {currentStep}
-            </span>
+        <div className="relative flex flex-col items-center gap-20">
+          {/* Future Node (Visual only) */}
+          <div className="opacity-20 scale-90 blur-[1px]">
+            <ProgressNode
+              isCompleted={false}
+              isActive={false}
+              isSelected={false}
+              isLocked={true}
+              previousCompleted={true}
+              onToggle={() => {}}
+            />
           </div>
 
-          {/* Sisyphus Silhouette or Icon - Optional */}
-          <div className="absolute -bottom-4 bg-black px-3 text-[9px] uppercase tracking-[0.2em] border border-white/10">
-            Push
-          </div>
-        </button>
+          {/* Main Node (The Boulder) */}
+          <div className="relative group">
+            <ProgressNode
+              isActive={true}
+              isCompleted={profile?.day_completed || false}
+              isSelected={selectedStep === currentStep}
+              isLocked={false}
+              previousCompleted={true}
+              onToggle={() => setSelectedStep(currentStep)}
+            />
 
-        {/* Previous Days (Visual Stack) */}
-        <div className="mt-12 space-y-4 opacity-40">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="w-12 h-1 border border-white/20 mx-auto" />
-          ))}
+            {/* Context Label */}
+            <div className="absolute left-full ml-10 top-1/2 -translate-y-1/2 whitespace-nowrap pointer-events-none">
+              <p className="text-[10px] uppercase tracking-[0.3em] text-orange-500 font-bold">
+                {profile?.day_completed ? "Burden Met" : "Present Task"}
+              </p>
+            </div>
+          </div>
+
+          {/* Previous Stack (Visual only) */}
+          <div className="mt-4 flex flex-col items-center gap-4 opacity-10">
+            <div className="w-10 h-[1px] bg-white" />
+            <div className="w-6 h-[1px] bg-white" />
+          </div>
         </div>
       </section>
 
-      {/* Task Menu Overlay */}
+      {/* Modal / Task Menu */}
       {selectedStep !== 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8">
-          {/* Backdrop blur feels modern but expensive; use a solid semi-transparent black for "weight" */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
           <div
-            className="absolute inset-0 bg-black/90"
+            className="absolute inset-0 bg-black/90 backdrop-blur-sm"
             onClick={() => setSelectedStep(0)}
           />
-
-          <div className="relative w-full max-w-xl bg-[#111] border border-white/10 shadow-2xl rounded-sm p-6 overflow-y-auto max-h-[90vh]">
+          <div className="relative w-full max-w-lg bg-[#0f0f0f] border border-white/10 shadow-2xl p-1">
             <TaskMenu
               dayId={selectedStep}
               isCurrent={selectedStep === currentStep}
@@ -276,6 +217,12 @@ export default function QuestPage() {
           </div>
         </div>
       )}
+
+      <footer className="mb-12 opacity-20">
+        <span className="text-[9px] uppercase tracking-[0.6em]">
+          Keep Pushing
+        </span>
+      </footer>
     </main>
   );
 }
