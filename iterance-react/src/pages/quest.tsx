@@ -170,9 +170,11 @@ export default function QuestPage() {
 
   useEffect(() => {
     const initializeQuest = async () => {
-      if (!profile?.id) return;
+      if (!profile?.id || isProcessing) return; // Don't interrupt if we are mid-save
+
       const isNewDay = await timeManager.isNewDay(profile.id);
-      if (isNewDay) {
+      if (isNewDay && selectedStep === 0) {
+        // Only reset if the menu is closed
         await handleCompleteDay();
         await timeManager.updateStoredDate(profile.id);
       }
@@ -194,146 +196,86 @@ export default function QuestPage() {
       </div>
     );
   }
-
   return (
-    <main className="fixed inset-0 w-full h-full flex flex-col overflow-hidden bg-gradient-to-b from-[#0a0a0c] via-[#1a120b] to-[#2d1b0a] items-center justify-center">
-      <div
-        className="fixed top-[-5%] w-[800px] h-[800px] pointer-events-none z-0 transition-transform duration-700 ease-out"
-        style={{ transform: `translateX(${-viewCenter * 5}px)` }}
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(255,140,0,0.25)_0%,rgba(255,69,0,0.1)_50%,transparent_80%)] blur-[120px]" />
-        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(255,165,0,0.4)_0%,transparent_70%)] blur-[60px]" />
-        <div className="absolute top-[40%] left-[40%] w-16 h-16 bg-white rounded-full blur-[4px] opacity-90 shadow-[0_0_60px_30px_rgba(255,255,255,0.3)]" />
-        <div className="absolute top-[45%] -left-[100%] w-[300%] h-[1px] bg-gradient-to-r from-transparent via-orange-400/10 to-transparent blur-[1px]" />
-      </div>
+    <main className="min-h-screen w-full bg-[#0a0a0a] text-[#e0e0e0] flex flex-col items-center overflow-y-auto pb-20">
+      {/* Subtle Progress Header */}
+      <header className="w-full max-w-2xl mt-12 px-6 flex justify-between items-end border-b border-white/10 pb-4">
+        <div>
+          <h1 className="text-xs uppercase tracking-[0.3em] text-white/40 font-bold">
+            The Ascent
+          </h1>
+          <p className="text-3xl font-serif italic">Day {currentStep}</p>
+        </div>
+        <div className="text-right">
+          <span className="text-[10px] uppercase text-orange-500/80 font-bold tracking-widest">
+            Status
+          </span>
+          <p className="text-sm font-mono">
+            {profile?.goals_locked ? "Locked" : "Active"}
+          </p>
+        </div>
+      </header>
 
-      <div className="mountains fixed inset-0 w-full h-full z-0 pointer-events-none ">
-        <div
-          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
-          style={{
-            backgroundImage: `url(${bg3})`,
-            backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 15}px bottom`,
-            filter: "brightness(0.6) sepia(0.4) saturate(1.2)",
-          }}
-        />
-        <div
-          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out opacity-30"
-          style={{
-            backgroundImage: `url(${mist})`,
-            backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 25}px bottom`,
-            filter:
-              "invert(48%) sepia(79%) saturate(1500%) hue-rotate(10deg) brightness(80%)",
-          }}
-        />
-        <div
-          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out"
-          style={{
-            backgroundImage: `url(${bg2})`,
-            backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 45}px bottom`,
-            filter:
-              "drop-shadow(0px -8px 20px rgba(255, 140, 0, 0.15)) brightness(0.8)",
-          }}
-        />
-        <div
-          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out opacity-20"
-          style={{
-            backgroundImage: `url(${mist})`,
-            backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 80}px bottom`,
-            filter: "brightness(1.2) contrast(1.1)",
-          }}
-        />
-        <div
-          className="absolute inset-0 w-full h-full bg-repeat-x transition-all duration-700 ease-out "
-          style={{
-            backgroundImage: `url(${bg1})`,
-            backgroundSize: "contain",
-            backgroundPosition: `${-viewCenter * 120}px bottom`,
-            filter: "brightness(0.7) contrast(1.2)",
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-transparent to-transparent opacity-60" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_20%,rgba(255,140,0,0.05)_0%,transparent_50%)] backdrop-blur-sm" />
-      </div>
+      {/* The Central Focus: The Boulder */}
+      <section className="relative flex-1 w-full max-w-md flex flex-col items-center justify-center py-20">
+        {/* Visual representation of the "Hill" - simple CSS line */}
+        <div className="absolute left-1/2 -translate-x-1/2 h-full w-[1px] bg-gradient-to-b from-transparent via-white/20 to-transparent z-0" />
 
-      <div className="relative h-64 w-full rotate-[-12deg] z-10 mt-20 ">
-        <div className="absolute top-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-        {visibleNodes
-          .filter((dot): dot is { id: number } => dot !== null)
-          .map((dot) => {
-            const diff = dot.id - viewCenter;
-            const gap = isMobile ? 70 : 60;
-            const leftValue = 50 + diff * gap;
-
-            // LOGIC DEFINITIONS:
-            // 1. Is this day actually finished?
-            const isFinished = dot.id < currentStep;
-
-            // 2. Is this the node the user is currently "on"?
-            const isCurrentNode = dot.id === currentStep;
-
-            // 3. Was the node before this one completed?
-            // This allows the "Tomorrow" node to appear even if currentDay hasn't advanced yet.
-            const wasPreviousDone = dot.id === 1 || dot.id <= currentStep;
-
-            // 4. availableDay logic: usually currentStep,
-            // but you might want to show dot.id if previous was completed.
-
-            return (
-              <ProgressNode
-                key={dot.id}
-                style={{
-                  left: `calc(${leftValue}% )`,
-                  transition: "left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)",
-                }}
-                isCompleted={isFinished}
-                isActive={isCurrentNode}
-                isSelected={dot.id === selectedStep}
-                // It's "Locked" if it's the future node (Tomorrow)
-                isLocked={dot.id > currentStep}
-                // Your new prop: tells the node if it should show up based on progress
-                previousCompleted={wasPreviousDone}
-                onToggle={() => {
-                  // Only allow opening the menu for days we have reached
-                  if (dot.id <= currentStep) {
-                    setSelectedStep(dot.id);
-                  }
-                }}
-              />
-            );
-          })}
-      </div>
-      {/*
-      <div className="flex gap-4 p-2 bg-white/5 backdrop-blur-xl border border-white/10 rounded-full z-20">
+        {/* The Current Node - "The Boulder" */}
         <button
-          className="px-6 py-2 text-white/50 font-bold disabled:opacity-20"
-          onClick={handlePrevDay}
-          disabled={viewCenter === 1}
+          onClick={() => setSelectedStep(currentStep)}
+          disabled={isProcessing}
+          className={`
+            group relative z-10 w-48 h-48 rounded-full 
+            flex items-center justify-center
+            transition-all duration-500 ease-out
+            ${
+              profile?.day_completed
+                ? "bg-orange-500/10 border-2 border-orange-500 shadow-[0_0_30px_rgba(249,115,22,0.2)]"
+                : "bg-[#111] border border-white/20 hover:border-white/50"
+            }
+          `}
         >
-          Prev
-        </button>
-        <div className="w-px h-6 bg-white/10 self-center" />
-        <button
-          className="px-6 py-2 text-white/50 font-bold disabled:opacity-20"
-          onClick={handleNextDay}
-          disabled={viewCenter >= availableDay}
-        >
-          Next
-        </button>
-      </div>
-    */}
+          {/* Inner Textures/Labels */}
+          <div className="text-center">
+            <span className="block text-[10px] uppercase tracking-tighter text-white/40 group-hover:text-white transition-colors">
+              {profile?.day_completed ? "Completed" : "Current Task"}
+            </span>
+            <span className="text-4xl font-light tracking-widest">
+              {currentStep}
+            </span>
+          </div>
 
+          {/* Sisyphus Silhouette or Icon - Optional */}
+        </button>
+
+        {/* Previous Days (Visual Stack) */}
+        <div className="mt-12 space-y-4 opacity-40">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="w-12 h-1 border border-white/20 mx-auto" />
+          ))}
+        </div>
+      </section>
+
+      {/* Task Menu Overlay */}
       {selectedStep !== 0 && (
-        <TaskMenu
-          dayId={selectedStep}
-          isCurrent={selectedStep === currentStep}
-          onClose={() => setSelectedStep(0)}
-          onDayComplete={handleLiveComplete} // Pass the new function
-          continueJourney={handleContinueJourney}
-        />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8">
+          {/* Backdrop blur feels modern but expensive; use a solid semi-transparent black for "weight" */}
+          <div
+            className="absolute inset-0 bg-black/90"
+            onClick={() => setSelectedStep(0)}
+          />
+
+          <div className="relative w-full max-w-xl bg-[#111] border border-white/10 shadow-2xl rounded-sm p-6 overflow-y-auto max-h-[90vh]">
+            <TaskMenu
+              dayId={selectedStep}
+              isCurrent={selectedStep === currentStep}
+              onClose={() => setSelectedStep(0)}
+              onDayComplete={handleLiveComplete}
+              continueJourney={handleContinueJourney}
+            />
+          </div>
+        </div>
       )}
     </main>
   );

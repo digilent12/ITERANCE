@@ -131,6 +131,10 @@ export default function TaskMenu({
     // Optimistically lock the UI
     setTasksLocked(true);
 
+    const unsavedTasks = tasksList.filter((t) => t.id > 1000000000000);
+
+    if (unsavedTasks.length === 0) return;
+
     try {
       const payload = tasksList.map((t) => ({
         title: t.title,
