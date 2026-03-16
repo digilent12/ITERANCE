@@ -1,14 +1,10 @@
 import { useState, useEffect } from "react";
-import ProgressNode from "../components/ProgressNode";
+
 import TaskMenu from "../components/TaskMenu";
 import { useAuth } from "../services/authContext";
 import { supabase } from "../supabase-client";
 //import { useSwipeable } from "react-swipeable";
 import { timeManager } from "../services/timeManager";
-import bg1 from "../images/bg1.png";
-import bg2 from "../images/bg2.png";
-import bg3 from "../images/bg3.png";
-import mist from "../images/mist.png";
 
 export default function QuestPage() {
   const { profile, loading } = useAuth();
@@ -247,6 +243,9 @@ export default function QuestPage() {
           </div>
 
           {/* Sisyphus Silhouette or Icon - Optional */}
+          <div className="absolute -bottom-4 bg-black px-3 text-[9px] uppercase tracking-[0.2em] border border-white/10">
+            Push
+          </div>
         </button>
 
         {/* Previous Days (Visual Stack) */}
