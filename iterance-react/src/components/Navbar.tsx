@@ -22,7 +22,7 @@ export default function NavBar() {
   return (
     <>
       <nav className="fixed top-0 left-0 w-full h-16  flex items-center justify-between px-6 md:px-15 md:py-15 z-[100]">
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-transparent backdrop-blur-[2px] pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-transparent  pointer-events-none" />
         {/* LOGO */}
         <div className="relative z-10">
           <a
