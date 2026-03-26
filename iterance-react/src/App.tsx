@@ -12,7 +12,7 @@ import { useAuth } from "./services/authContext";
 
 import ProtectedRoute from "./services/protectedRoute";
 function AppContent() {
-  const { profile, loading } = useAuth();
+  const { loading } = useAuth();
 
   // This is the "Bouncer" that stops the 1-second flicker
   if (loading) {
