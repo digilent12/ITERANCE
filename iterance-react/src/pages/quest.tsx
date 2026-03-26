@@ -15,11 +15,17 @@ export default function QuestPage() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
+    // If we have a profile, set the data
     if (profile?.currentDay) {
       setCurrentStep(profile.currentDay);
       setIsDataReady(true);
     }
-  }, [profile]);
+    // If loading is finished and there IS no profile,
+    // we need to resolve the "ready" state so it doesn't hang
+    else if (!loading && !profile) {
+      setIsDataReady(true);
+    }
+  }, [profile, loading]);
 
   const handleResetDay = async () => {
     if (isProcessing) return;
@@ -134,6 +140,9 @@ export default function QuestPage() {
         Loading Quest...
       </div>
     );
+    {
+      console.log("Loading QUest");
+    }
   }
 
   return (

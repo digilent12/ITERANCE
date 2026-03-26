@@ -20,7 +20,7 @@ const ProtectedRoute = () => {
   return isAuth ? (
     <Outlet />
   ) : (
-    <Navigate to="/beta" state={{ from: location }} replace />
+    <Navigate to="/" state={{ from: location }} replace />
   );
 };
 

@@ -79,9 +79,6 @@ export default function NavBar() {
       `}
       >
         <div className="flex flex-col items-center justify-center h-full gap-8 text-3xl ">
-          <Link to="/" className="font-cinzel" onClick={() => setisOpen(false)}>
-            Home
-          </Link>
           {session ? (
             <>
               <Link
@@ -91,13 +88,7 @@ export default function NavBar() {
               >
                 Quest
               </Link>
-              <Link
-                to="/settings"
-                className="text-[15px] uppercase tracking-[0.3em] text-white/50 hover:text-white transition-all duration-300 font-light"
-                onClick={() => setisOpen(false)}
-              >
-                Settings
-              </Link>
+
               <button
                 onClick={handleSignOut}
                 className="text-[15px] uppercase tracking-[0.3em] text-red-600 hover:text-red-400 transition-all duration-300 font-light"
