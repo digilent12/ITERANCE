@@ -39,11 +39,6 @@ export default function NavBar() {
               <Link to="/quest" className={linkStyle}>
                 GOALS
               </Link>
-              {/* <Link to="/settings" className={linkStyle}>
-                Settings
-              </Link>
-*/}
-              <div className={linkStyle}>Settings</div>
             </>
           ) : (
             []

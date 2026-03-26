@@ -23,6 +23,7 @@ export default {
         shake: 'shake 0.82s cubic-bezier(.36,.07,.19,.97) infinite',
         pulse: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         glow: 'glow 1.5s infinite',
+        bottomtopfill: 'glow 1.5s infinite',
       },
     },
   },

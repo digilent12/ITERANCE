@@ -28,16 +28,12 @@ function AppContent() {
     <div className="app-container">
       <NavBar />
       <Routes>
-        <Route
-          path="/"
-          element={profile?.admin_access ? <HomePage /> : <QuestPage />}
-        />
+        <Route path="/" element={<HomePage />} />
 
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/home" element={<HomePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/quest" element={<QuestPage />} />
         </Route>
